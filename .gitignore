@@ -25,3 +25,5 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 # Playwright
 test-results
+coverage/
+/static/model-en-0.15.tar.gz

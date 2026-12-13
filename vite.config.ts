@@ -17,8 +17,23 @@ export default defineConfig({
 		})
 	],
 	test: {
+		coverage: {
+			include: ['src/lib/callsign/*.ts', 'src/lib/lookup/*.ts'],
+			exclude: ['**/*.test.ts'],
+			thresholds: {
+				'src/lib/callsign/interpret.ts': { branches: 100 },
+				'src/lib/callsign/validate.ts': { branches: 95 },
+				'src/lib/lookup/decision.ts': { branches: 95 },
+				'src/lib/lookup/navigate.ts': { branches: 95 }
+			}
+		},
 		expect: { requireAssertions: true },
 		projects: [
+			{
+				extends: './vite.config.ts',
+				resolve: { conditions: ['browser'] },
+				test: { name: 'client', environment: 'jsdom', include: ['src/**/*.svelte.test.ts'] }
+			},
 			{
 				extends: './vite.config.ts',
 				test: {
