@@ -10,6 +10,15 @@
 
 **Spec:** [Approved design](../specs/2026-12-13-voice-to-qrz-design.md) and [glossary](../../../GLOSSARY.md)
 
+## Implementation record
+
+The local implementation covers all nine tasks. The operator deferred hands-on review until after the full suite. The sequence below records the original plan. The code and [measurement report](../../recognition.md) are authoritative for the implemented interfaces and verification status.
+
+- Tasks 1–3 provide typed lookup, previewCall, interpret, validate and the pure decision function.
+- Tasks 4–6 use the worker built into vosk-browser, two streaming decoders, a static AudioWorklet, a cancellable session and opt-in browser fallback. The implementation uses listen(signal, sink) and createAttempt(stop, deliver) to make cleanup explicit. Use tools/benchmark.mjs and tools/replay.mjs to compare recordings.
+- Tasks 7–8 provide responsive history, manual editing, theme preferences and the complete browser flow. Component tests live in src/lib/ui/Lookup.svelte.test.ts. The manual form and mode type have their own files.
+- Task 9 builds the repository-path site and defines the Actions deployment. A verified local build is separate from a published release. Physical devices and real operator accuracy remain separate acceptance checks.
+
 ## Global Constraints
 
 - Keep a single responsive page with layout C. No microphone button, space bar shortcut, welcome page, wake word, sound or confirmation page.
@@ -308,7 +317,7 @@ return fresh.filter((r, i) => fresh.findIndex((x) => x.call === r.call) === i);
 
 ### Task 8 — Exercise the complete flow
 
-**Files** Create src/lib/ui/Lookup.test.ts and e2e/voice.test.ts. Update src/lib/ui/Lookup.svelte and src/routes/+page.svelte. Test in `src/lib/ui/Lookup.test.ts`.
+**Files** Create src/lib/ui/Lookup.svelte.test.ts and e2e/voice.test.ts. Update src/lib/ui/Lookup.svelte and src/routes/+page.svelte. Test in `src/lib/ui/Lookup.svelte.test.ts`.
 
 **Interfaces** Lookup consumes the decision string and display call. Retry starts a fresh attempt. Edit suspends listening.
 
@@ -321,14 +330,14 @@ render(Lookup, { props: { decision: 'review', call: 'K5DEF' } });
 expect(screen.getByText('Did you say this?')).toBeVisible();
 ```
 
-- [ ] Run `pnpm exec vitest run src/lib/ui/Lookup.test.ts` and verify the expected inline prompt is missing.
+- [ ] Run `pnpm exec vitest run src/lib/ui/Lookup.svelte.test.ts` and verify the expected inline prompt is missing.
 - [ ] Implement the smallest passing change. Use this core logic as the starting point.
 
 ```svelte
 {#if decision === 'review'}<p>Did you say this?</p>{/if}
 ```
 
-- [ ] Rerun `pnpm exec vitest run src/lib/ui/Lookup.test.ts` and require a pass.
+- [ ] Rerun `pnpm exec vitest run src/lib/ui/Lookup.svelte.test.ts` and require a pass.
 - [ ] Repeat the red and green cycle for each case listed above. Review and refactor with passing tests.
 - [ ] Run `pnpm lint && pnpm check && pnpm test:unit --run && pnpm build && pnpm exec playwright test`. Demonstrate the result with `pnpm dev`.
 - [ ] Review `git diff --cached --check` and checkpoint as `test: verify hands-free navigation and inline recovery` when authorized.

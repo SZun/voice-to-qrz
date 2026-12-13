@@ -1,21 +1,40 @@
 # Voice to QRZ
 
-The first milestone supports typed call signs. Voice recognition and recent lookups are planned.
+Open the page and allow the microphone. Wait for **Listening…** and say a call sign such as “Whiskey One Alpha Whiskey”. Pause for one second. Clear results open QRZ in the same tab. Back returns to the app. If the browser requires a gesture, tap the screen or use the keyboard to activate “Tap anywhere to begin”.
 
-Use Node 24 and pnpm 12.23.0. Run `pnpm install --frozen-lockfile`, then `pnpm dev` and open [the lookup page](http://localhost:5173/voice-to-qrz/).
+- **Did you say this?** offers Open QRZ, Edit and Retry. Only uncertain voice results use this prompt.
+- **Busted call sign** means the app could not interpret a single usable call. Edit pauses automatic retry. QRZ itself handles missing profiles.
+- **Type a call sign** works without speech recognition. Use letters and digits without slash modifiers.
+- Recent lookups stay in this browser for 90 days. The theme control cycles between system, dark and light.
 
-Enter `W1AW/P` to check that the error preserves your input. Change it to `W1AW` and press Enter to open QRZ in the same tab. Local validation checks plausible syntax only.
+## Privacy
 
-## Verification
+The default engine runs locally. The browser downloads the model and worker resources on first use. The app stores no audio or transcripts. It sends the chosen call sign to QRZ when navigating. Browser-managed speech is optional if local recognition fails and may send audio to a remote provider. Radio traffic can sound like an operator. See [recognition measurements](docs/recognition.md).
 
-Run `pnpm exec playwright install chromium` once. Then run the following checks.
+## Local development
+
+Use Node 24, pnpm 12.23.0 and Python 3.10 or newer. The model preparation step downloads the English Vosk model, verifies its SHA-256 and repackages it locally. The generated archive and private audio stay out of Git.
 
 ```sh
+pnpm install --frozen-lockfile
+python3 tools/model.py
+pnpm dev
+```
+
+Open [the local app](http://localhost:5173/voice-to-qrz/). Microphone access requires localhost or HTTPS. The model can also be prepared from a local ZIP by setting VOSK_ZIP.
+
+## Checks and deployment
+
+```sh
+pnpm exec playwright install chromium webkit
 pnpm lint
 pnpm check
-pnpm test:unit --run
-pnpm build
+pnpm test:unit --run --coverage
 pnpm test:e2e
 ```
 
-The browser test builds and serves the static site at the GitHub Pages path. It intercepts QRZ requests locally.
+Playwright builds and serves the static app under /voice-to-qrz/. It intercepts QRZ requests. Set QRZ_TEST_WAV to the absolute path of a private WAV containing “Whiskey One Alpha Whiskey” to run the audio-to-URL assertion in addition to model startup. The optional benchmark takes WAV paths while the dev server runs.
+
+The [workflow](.github/workflows/pages.yml) verifies pushes and pull requests. On successful pushes to main it uploads build/ and deploys via GitHub Actions to GitHub Pages. The repository must use Actions as its Pages source. Keep the repository name and Vite base path in sync.
+
+See the [design](docs/superpowers/specs/2026-12-13-voice-to-qrz-design.md) and [implementation plan](docs/superpowers/plans/2026-12-13-voice-to-qrz.md).
