@@ -4,6 +4,7 @@ export type Sample = {
 	radio: string | null;
 	letters: string | null;
 	peak: number;
+	details?: ReturnType<typeof import('./tune').assess>['details'];
 };
 export const defaults: Profile = { letters: false, threshold: 0.012 };
 export function fit(rows: Sample[]): Profile {

@@ -1,6 +1,6 @@
 import { defaults, type Profile, type Sample } from './profile';
 import { assess } from './tune';
-import { getModel, decoder, combine } from './local';
+import { getModel, decoder, combine, combineLetters } from './local';
 import { voiceFrames, watchSilence } from './capture';
 import { previewCall } from '../callsign/interpret';
 import type { Evidence } from '../lookup/decision';
@@ -66,14 +66,14 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 				.then(([a, b, c]) => {
 					if (signal.aborted) return;
 					if (c && sink.measure) {
-						const { radio, letters } = assess(
+						const { radio, letters, details } = assess(
 							a,
 							profile.letters ? c : b,
 							profile.letters ? b : c,
 							profile.letters
 						);
-						sink.measure({ radio, letters, peak });
-					} else sink.finish(combine(a, b));
+						sink.measure({ radio, letters, details, peak });
+					} else sink.finish(profile.letters ? combineLetters(a, b) : combine(a, b));
 				})
 				.catch(() => {
 					if (!signal.aborted) sink.fail('unavailable');

@@ -56,3 +56,28 @@ it('keeps previous settings when a new voice check fails', async () => {
 	expect(screen.queryByRole('button', { name: 'Save on this device' })).toBeNull();
 	expect(localStorage.getItem(profileKey)).toEqual(stored);
 });
+
+it('shows separate readings for missed letters and clears them on restart', async () => {
+	vi.mocked(listen).mockImplementation((_signal, sink) => {
+		sink.ready();
+		sink.measure?.({
+			letters: null,
+			radio: null,
+			peak: 0.03,
+			details: { english: 'D3DEF', spelled: 'W3DEF', action: 'retry' }
+		});
+		return Promise.resolve();
+	});
+	render(VoiceTest);
+	for (let i = 0; i < 8; i++)
+		await fireEvent.click(
+			screen.getByRole('button', { name: i ? 'Next call' : 'Start voice test' })
+		);
+	await fireEvent.click(screen.getByRole('button', { name: 'See results' }));
+	expect(screen.getByText('Spelled letter details')).toBeTruthy();
+	expect(screen.getAllByText('D3DEF')).toHaveLength(4);
+	expect(screen.getAllByText('Retry')).toHaveLength(4);
+	expect(localStorage.length).toBe(0);
+	await fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+	expect(screen.queryByText('D3DEF')).toBeNull();
+});

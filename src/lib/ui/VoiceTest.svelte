@@ -140,7 +140,8 @@
 		</p>
 		<p>
 			Start in a quiet spot. The first four calls tune the microphone and vocabulary. The next four
-			check the result.
+			check the result. For individual letters, leave a short beat between characters and pause for
+			a full second only at the end.
 		</p>
 		<p class="text-base text-neutral-600 dark:text-neutral-400">
 			Audio stays on this device. No recordings, transcripts or QRZ lookups. You choose whether to
@@ -167,12 +168,33 @@
 					</tr>{/each}
 			</tbody>
 		</table>
+		<details>
+			<summary class="cursor-pointer py-2 font-semibold">Spelled letter details</summary>
+			<p class="text-base">
+				The English and letter recognizers heard the same audio. A dash means no valid call. The
+				last column shows what a lookup in spelled mode would do.
+			</p>
+			<table class="w-full table-fixed text-sm wrap-anywhere sm:text-base">
+				<thead><tr><th>Call</th><th>English</th><th>Letters</th><th>Lookup</th></tr></thead>
+				<tbody>
+					{#each validation as row (row.expected)}
+						{@const d = row.details}
+						<tr>
+							<th>{row.expected}</th><td>{d?.english ?? '—'}</td><td>{d?.spelled ?? '—'}</td>
+							<td>
+								{d?.action === 'open' ? 'Open' : d?.action === 'review' ? 'Confirm' : 'Retry'}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</details>
 		{#if canSave(tuned, validation)}
 			<button class="primary" onclick={() => save(tuned)}>Save on this device</button>
 		{:else}
 			<p>
-				These settings didn’t pass the check. Nothing changed. Try again using radio phonetics in a
-				quieter spot.
+				These settings didn’t pass the check. Nothing changed. If letters ran together, try a short
+				beat between them.
 			</p>
 		{/if}
 	{:else}
