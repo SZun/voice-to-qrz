@@ -1,18 +1,14 @@
 import { test, expect } from '@playwright/test';
-test('the direct voice test waits for consent and never sends a training call to QRZ', async ({
-	page
-}) => {
+test('old voice test bookmarks open lookup and preserve saved preferences', async ({ page }) => {
 	await page.addInitScript(() => {
-		navigator.mediaDevices.getUserMedia = () => {
-			sessionStorage.setItem('asked', '1');
-			return Promise.reject(new DOMException('blocked', 'NotAllowedError'));
-		};
+		localStorage.setItem('qrz.voice.v1', '{"letters":true,"threshold":0.006}');
+		navigator.mediaDevices.getUserMedia = () =>
+			Promise.reject(new DOMException('Denied', 'NotAllowedError'));
 	});
 	await page.goto('./?voice-test=1');
-	await expect(page.getByRole('heading', { name: 'Voice test' })).toBeVisible();
-	expect(await page.evaluate(() => sessionStorage.getItem('asked'))).toBeNull();
-	await page.getByRole('button', { name: 'Start voice test' }).click();
-	await expect(page.getByRole('alert')).toContainText('microphone');
-	expect(await page.evaluate(() => localStorage.getItem('qrz.recent'))).toBeNull();
-	await expect(page.getByRole('button', { name: 'Use browser recognition' })).toHaveCount(0);
+	await expect(page.getByText(/voice test/i)).toHaveCount(0, { timeout: 2000 });
+	await expect(page.getByRole('textbox', { name: 'Call sign' })).toBeVisible();
+	expect(await page.evaluate(() => localStorage.getItem('qrz.voice.v1'))).toBe(
+		'{"letters":true,"threshold":0.006}'
+	);
 });

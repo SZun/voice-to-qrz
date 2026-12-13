@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 async function simulate(page: Page, text: string, confidence: number) {
 	const visits: string[] = [];
-	await page.route('https://www.qrz.com/**', async (r) => {
+	await page.context().route('https://www.qrz.com/**', async (r) => {
 		visits.push(r.request().url());
 		await r.fulfill({ contentType: 'text/html', body: 'Profile' });
 	});
@@ -29,6 +29,10 @@ async function simulate(page: Page, text: string, confidence: number) {
 		},
 		{ text, confidence }
 	);
+	// Exercise the automatic same-tab fallback under a popup blocker.
+	await page.addInitScript(() => {
+		window.open = () => null;
+	});
 	await page.goto('./');
 	await expect(page.getByText(/may send your audio/)).toBeVisible();
 	await page.getByRole('button', { name: 'Use browser recognition' }).click();
@@ -93,6 +97,10 @@ test('duplicate visibility and restore events never start a second simultaneous 
 			sessionStorage.setItem('starts', String(Number(sessionStorage.getItem('starts')) + 1));
 			return new Promise<MediaStream>(() => {});
 		};
+	});
+	// Exercise the automatic same-tab fallback under a popup blocker.
+	await page.addInitScript(() => {
+		window.open = () => null;
 	});
 	await page.goto('./');
 	const starts = () => page.evaluate(() => sessionStorage.getItem('starts'));

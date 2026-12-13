@@ -29,10 +29,6 @@ The calls were 9A1BC, DL4AA, F8XY, G5T, JA2DEF, K2XYZ, K6XYZ, N4K, VE2AB, W3DEF,
 
 The [small streaming Zipformer](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/small-online-models.html) often lost initial syllables in this configuration. This is a result for the tested int8 greedy decoder only. [Context biasing](https://k2-fsa.github.io/sherpa/onnx/hotwords/index.html) needs modified beam search, which was not tested.
 
-## What the voice test changes
+## Saved preferences
 
-Open [Voice test](https://szun.github.io/voice-to-qrz/?voice-test=1) in the browser used for lookups. The test begins only on explicit activation. It compares the radio mode (unrestricted English paired with radio words) against independent letter recognition. All three run locally on the same audio. The expected identifier never goes into a recognizer. Direct lookup and the browser-managed fallback are disabled during testing.
-
-Four examples select the vocabulary with more exact matches, favoring phonetics on a tie. The activation threshold is one fifth of the upper middle peak frame RMS, bounded between 0.004 and 0.012. A quieter speaker can activate the input more easily. Increased sensitivity can also pick up radio traffic. Four different calls then check the frozen settings. Saving requires at least three correct and no worse than the radio vocabulary on the same captured check calls. The check compares vocabulary choices under the same threshold. It does not independently measure the benefit of the threshold or certify 95% accuracy.
-
-Only the selected vocabulary flag and a numeric microphone threshold persist when the operator saves. Repeat on a different browser or device. Reset restores the defaults. No audio, word transcripts, test history or speaker identity is stored. The test adjusts input and decoding settings. [Vosk’s acoustic adaptation guidance](https://alphacephei.com/vosk/adaptation) describes a separate training process requiring substantially more labeled speech.
+New browsers use spelled letters and a microphone threshold of 0.012. Existing browsers retain their saved vocabulary and threshold if valid. The app stores no recordings or speaker identity.

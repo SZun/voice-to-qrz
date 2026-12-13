@@ -27,7 +27,9 @@
 	const labels: Record<Mode, string> = {
 		listening: 'Listening…',
 		review: 'Did you say this?',
-		opening: 'Opening QRZ…',
+		opening: 'Opened QRZ',
+		checking: 'Checking QRZ…',
+		missing: 'Busted call sign',
 		retry: 'Busted call sign',
 		manual: '',
 		loading: 'Preparing voice lookup…',
@@ -44,11 +46,14 @@
 		<button class="gesture text-left text-2xl font-semibold" onclick={retry}>
 			{labels.gesture}
 		</button>
-	{:else if mode === 'retry'}
+	{:else if mode === 'retry' || mode === 'missing'}
 		<p role="alert" class="text-xl font-semibold text-red-700 dark:text-red-400">
 			Busted call sign
 		</p>
-		<p>Listening stopped. Choose Retry to speak again or Edit to type the call sign.</p>
+		<p>
+			{mode === 'missing' ? 'QRZ found no matching call.' : 'Listening stopped.'} Choose Retry to speak
+			again or Edit to type the call sign.
+		</p>
 	{:else if mode !== 'manual'}
 		<p role="status" class="text-xl font-medium">{labels[mode]}</p>
 	{/if}
@@ -72,7 +77,7 @@
 			{#if last}<p>Last lookup</p>{/if}
 		{/if}
 	{/if}
-	{#if ['review', 'listening', 'opening', 'retry', 'blocked'].includes(mode) && (call || (mode === 'listening' && last))}
+	{#if ['review', 'listening', 'opening', 'checking', 'missing', 'retry', 'blocked'].includes(mode) && (call || (mode === 'listening' && last))}
 		<strong class="display font-mono tracking-tight" class:long={(call || last).length > 6}>
 			{call || last}
 		</strong>
@@ -95,13 +100,17 @@
 		<Manual initial={call} {open} />
 	{/if}
 	<div class="flex flex-wrap gap-2">
+		{#if mode === 'opening'}<button class="action primary" onclick={retry}>Next lookup</button>{/if}
 		{#if mode === 'review'}<button class="action primary" onclick={() => open(call)}>
 				Open QRZ
 			</button>{/if}
-		{#if mode === 'retry' || mode === 'review'}<button class="action" onclick={() => edit(call)}>
+		{#if mode === 'retry' || mode === 'missing' || mode === 'review'}<button
+				class="action"
+				onclick={() => edit(call)}
+			>
 				Edit
 			</button>{/if}
-		{#if ['manual', 'review', 'retry', 'blocked', 'unavailable', 'offline'].includes(mode)}
+		{#if ['manual', 'review', 'missing', 'retry', 'blocked', 'unavailable', 'offline'].includes(mode)}
 			<button class="action" onclick={retry}>{mode === 'manual' ? 'Cancel' : 'Retry'}</button>
 		{:else if mode !== 'opening' && mode !== 'denied'}
 			<button class="action" onclick={() => edit('')}>Type a call sign</button>

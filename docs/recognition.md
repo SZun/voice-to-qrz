@@ -6,9 +6,9 @@ The default path uses the [Vosk small English 0.15 model](https://alphacephei.co
 
 In radio mode the capture path sends mono 16 kHz audio to two recognizers. One accepts unrestricted English, the other uses a phonetic vocabulary. Both process speech as it arrives. An energy gate suppresses quiet frames before speech, keeping three 64 ms frames and aligning the first strong sample in the onset frame with 144 ms of lead-in when available. After one second of silence the app stops the microphone and evaluates both results.
 
-The default and saved spelled profiles use only the letter recognizer for live local lookups. One complete final call that passes format validation opens immediately, regardless of confidence or suffix. A dropped or misheard character can produce a different valid call. QRZ determines whether a profile exists. Incomplete calls, correction requests and multiple calls require a retry or edit.
+The default and saved spelled profiles use only the letter recognizer for live local lookups. One complete final call that passes format validation opens automatically unless the optional QRZ check confirms a missing profile, regardless of confidence or suffix. A dropped or misheard character can produce a different valid call. QRZ determines whether a profile exists. Incomplete calls, correction requests and multiple calls require a retry or edit.
 
-In radio mode, a single valid call opens automatically. If two different valid calls compete, strong phonetic evidence paired with weak dictation goes to review. Unresolved disagreement requires a repeat. The optional browser engine also opens a single valid final result directly. The voice test runs all three local recognizers for comparison and never navigates.
+In radio mode, a single valid call opens automatically. If two different valid calls compete, strong phonetic evidence paired with weak dictation goes to review. Unresolved disagreement requires a repeat. The optional browser engine also opens a single valid final result directly.
 
 After three near-silent frames, the input can pick up quieter speech. A low-level onset gets up to 8× gain before decoding. A louder frame disables the boost before it can clip. With a healthy audio stream the app waits for speech. If audio frames stop arriving for four seconds, the microphone is reported unavailable. If there is no full pause within 12 seconds of speech starting, the app stops without navigating. Failed lookups wait for an explicit retry or edit.
 
@@ -48,6 +48,6 @@ node tools/benchmark.mjs /path/to/samples/*.wav
 node tools/replay.mjs /path/to/samples/*.wav
 ```
 
-The first command compares both vocabulary modes directly. The second injects samples into a browser audio stream and intercepts profile navigation. Record the expected call separately, then count exact candidates, automatic opens, reviews, misses, false opens and response times. Run quiet speech, foreground speech over radio traffic and radio-only audio separately. Keep evaluation recordings distinct from calibration recordings.
+The first command compares both vocabulary modes directly. The second injects samples into a browser audio stream and intercepts profile navigation. Record the expected call separately, then count exact candidates, automatic opens, reviews, misses, false opens and response times. Run quiet speech, foreground speech over radio traffic and radio-only audio separately.
 
 No human voice samples or real mobile devices were available. Verify the 95% quiet recognition and two-second navigation goals on the intended hardware. The energy gate does not identify the speaker. A sufficiently loud radio can trigger a lookup.

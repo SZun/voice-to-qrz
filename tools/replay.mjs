@@ -6,7 +6,7 @@ const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gestur
 try {
 	const page = await browser.newPage();
 	let opened = '';
-	await page.route('**/*', (route) => {
+	await page.context().route('**/*', (route) => {
 		const url = new URL(route.request().url());
 		if (url.hostname === '127.0.0.1') return route.continue();
 		if (url.hostname === 'www.qrz.com') opened = url.pathname.split('/').pop();
@@ -30,6 +30,7 @@ try {
 		};
 	});
 	for (const file of process.argv.slice(2)) {
+		for (const tab of page.context().pages()) if (tab !== page) await tab.close();
 		opened = '';
 		await page.goto('http://127.0.0.1:5173/voice-to-qrz/');
 		await page.getByText('Listening…').waitFor();

@@ -36,7 +36,7 @@ test('the tab icon and header share the radio artwork under the Pages path', asy
 	page,
 	baseURL
 }) => {
-	await page.goto('./?voice-test=1');
+	await page.goto('./');
 	const href = await page
 		.locator('link[rel="icon"]')
 		.evaluateAll((links) => links.map((link) => (link as HTMLLinkElement).href));

@@ -1,5 +1,4 @@
-import { defaults, type Profile, type Sample } from './profile';
-import { assess } from './tune';
+import { defaults, type Profile } from './profile';
 import { getModel, decoder, combine, spelledEvidence } from './local';
 import { voiceFrames, watchSilence } from './capture';
 import { previewCall } from '../callsign/interpret';
@@ -7,7 +6,6 @@ import type { Evidence } from '../lookup/decision';
 
 interface Sink {
 	profile?: Profile;
-	measure?: (reading: Omit<Sample, 'expected'>) => void;
 	ready(): void;
 	partial: (call: string) => void;
 	level: (value: number) => void;
@@ -47,20 +45,16 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 		const node = new AudioWorkletNode(context, 'voice-frames');
 		const source = context.createMediaStreamSource(stream);
 		const profile = sink.profile ?? defaults;
-		let peak = 0;
-		const english =
-			profile.letters && !sink.measure
-				? null
-				: decoder(model, false, (text) => {
-						if (!signal.aborted) sink.partial(previewCall(text) ?? '');
-					});
+
+		const english = profile.letters
+			? null
+			: decoder(model, false, (text) => {
+					if (!signal.aborted) sink.partial(previewCall(text) ?? '');
+				});
 		const specialized = decoder(model, profile.letters ? 'letters' : true, (text) => {
 			const candidate = previewCall(text);
 			if (!signal.aborted && candidate) sink.partial(candidate);
 		});
-		const alternate = sink.measure
-			? decoder(model, profile.letters ? true : 'letters', () => {})
-			: null;
 		const stalled = () => {
 			if (!signal.aborted) sink.fail('unavailable');
 		};
@@ -71,33 +65,23 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 				node.port.onmessage = null;
 				source.disconnect();
 				release();
-				void Promise.all([english?.finish(), specialized.finish(), alternate?.finish()])
-					.then(([a, b, c]) => {
+				void Promise.all([english?.finish(), specialized.finish()])
+					.then(([a, b]) => {
 						if (signal.aborted) return;
-						if (a && c && sink.measure) {
-							const { radio, letters, details } = assess(
-								a,
-								profile.letters ? c : b,
-								profile.letters ? b : c,
-								profile.letters
-							);
-							sink.measure({ radio, letters, details, peak });
-						} else sink.finish(a ? combine(a, b) : spelledEvidence(b));
+						sink.finish(a ? combine(a, b) : spelledEvidence(b));
 					})
 					.catch(() => {
 						if (!signal.aborted) sink.fail('unavailable');
 					});
 			},
-			sink.measure
-				? undefined
-				: () => {
-						if (!signal.aborted)
-							sink.finish({
-								call: null,
-								final: true,
-								conflict: false
-							});
-					}
+			() => {
+				if (!signal.aborted)
+					sink.finish({
+						call: null,
+						final: true,
+						conflict: false
+					});
+			}
 		);
 		signal.addEventListener(
 			'abort',
@@ -109,7 +93,6 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 				source.disconnect();
 				english?.stop();
 				specialized.stop();
-				alternate?.stop();
 			},
 			{ once: true }
 		);
@@ -117,7 +100,6 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 			(frame) => {
 				english?.feed(frame);
 				specialized.feed(frame);
-				alternate?.feed(frame);
 			},
 			silence.activity,
 			profile.threshold
@@ -127,7 +109,7 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 			clearTimeout(watchdog);
 			watchdog = setTimeout(stalled, 4000);
 			const level = processFrame(e.data);
-			peak = Math.max(peak, level / 10);
+
 			sink.level(level);
 		};
 		source.connect(node).connect(context.destination);

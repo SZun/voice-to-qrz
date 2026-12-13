@@ -2,6 +2,8 @@ export type Mode =
 	| 'loading'
 	| 'gesture'
 	| 'listening'
+	| 'checking'
+	| 'missing'
 	| 'opening'
 	| 'review'
 	| 'retry'

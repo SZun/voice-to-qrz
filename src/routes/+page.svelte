@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import VoiceTest from '../lib/ui/VoiceTest.svelte';
 	import { defaults, profileKey, parseProfile } from '../lib/voice/profile';
 	import type { Mode } from '../lib/ui/mode';
 	import Lookup from '../lib/ui/Lookup.svelte';
 	import History from '../lib/ui/History.svelte';
+	import QrzCheck from '../lib/ui/QrzCheck.svelte';
+	import { checkProfile, type Connection } from '../lib/lookup/qrz';
+	import { validate } from '../lib/callsign/validate';
 	import { navigate } from '../lib/lookup/navigate';
 	import { decide } from '../lib/lookup/decision';
 	import { recent, type Entry } from '../lib/lookup/history';
@@ -12,15 +14,7 @@
 	import { createAttempt } from '../lib/voice/session';
 	import { browserListen, browserEngine } from '../lib/voice/browser';
 
-	let testMode = $state(false);
 	let profile = $state(defaults);
-	function changeView() {
-		stop();
-		const url = new URL(location.href);
-		if (testMode) url.searchParams.delete('voice-test');
-		else url.searchParams.set('voice-test', '1');
-		location.assign(url);
-	}
 	let mode = $state<Mode>('loading'),
 		call = $state(''),
 		level = $state(0);
@@ -49,34 +43,59 @@
 		mode = 'manual';
 		call = value;
 	}
-	function open(value: string) {
+	let settings = $state(false);
+	let connection = $state<Connection | null>(null);
+	let expired = $state(false);
+	function showSettings() {
+		stop();
+		settings = true;
+	}
+	function finishSettings(value: Connection | null) {
+		connection = value;
+		expired = false;
+		settings = false;
+		if (['listening', 'loading', 'opening', 'checking', 'gesture'].includes(mode)) begin();
+	}
+	async function open(value: string) {
 		stop();
 		call = value;
 		if (!navigator.onLine) {
 			mode = 'offline';
 			return;
 		}
+		if (!validate(value)) {
+			mode = 'retry';
+			return;
+		}
+		if (connection) {
+			mode = 'checking';
+			const controller = new AbortController();
+			cancel = () => controller.abort();
+			const check = await checkProfile(value, connection.key, controller.signal);
+			if (controller.signal.aborted || document.hidden) return;
+			if (check === 'missing') {
+				mode = 'missing';
+				return;
+			}
+			if (check === 'expired') {
+				connection = null;
+				expired = true;
+			}
+		}
 		mode = 'opening';
 		const at = Date.now();
 		entries = recent([{ call, at }, ...entries], at);
 		save('qrz.recent', JSON.stringify(entries));
-		const link =
-			navigate(
-				call,
-				(url) => location.assign(url),
-				(url) => {
-					const win = window.open('about:blank', '_blank');
-					if (!win) return false;
-					win.opener = null;
-					win.location.replace(url);
-					return true;
-				}
-			) ?? '';
+		const link = navigate(
+			call,
+			() => window.open('about:blank', '_blank'),
+			(url) => location.assign(url)
+		);
 		if (link) mode = 'blocked';
 	}
 	function begin(useBrowser = false) {
 		stop();
-		if (document.hidden) return;
+		if (document.hidden || settings) return;
 		call = '';
 		mode = 'loading';
 		const controller = new AbortController();
@@ -86,7 +105,7 @@
 			(e) => {
 				call = e.call ?? e.draft ?? '';
 				const decision = decide(e);
-				if (decision === 'open') open(call);
+				if (decision === 'open') void open(call);
 				else if (decision === 'review') mode = 'review';
 				else mode = 'retry';
 			}
@@ -124,14 +143,12 @@
 			});
 	}
 	onMount(() => {
-		testMode = new URL(location.href).searchParams.get('voice-test') === '1';
 		try {
 			const stored = localStorage.getItem('qrz.theme');
 			if (stored === 'light' || stored === 'dark') setTheme(stored);
 		} catch {
 			/* Follow the system theme. */
 		}
-		if (testMode) return;
 		try {
 			profile = parseProfile(localStorage.getItem(profileKey)) ?? defaults;
 		} catch {
@@ -154,7 +171,7 @@
 			if (document.hidden) return pause();
 			if (!paused) return;
 			paused = false;
-			if (['loading', 'listening', 'opening'].includes(mode)) begin();
+			if (['loading', 'listening', 'opening', 'checking'].includes(mode)) begin();
 		};
 		const restore = (event: PageTransitionEvent) => {
 			if (event.persisted) visibility();
@@ -182,13 +199,7 @@
 		</svg>
 		<h1 class="text-xl font-semibold tracking-tight">Voice to QRZ</h1>
 		<button
-			class="relative z-10 ml-auto min-h-11 cursor-pointer text-base font-medium underline underline-offset-4"
-			onclick={changeView}
-		>
-			{testMode ? 'Back to lookup' : 'Voice test'}
-		</button>
-		<button
-			class="relative z-10 min-h-11 min-w-11 cursor-pointer text-2xl"
+			class="relative z-10 ml-auto min-h-11 min-w-11 cursor-pointer text-2xl"
 			aria-label={'Theme: ' + theme}
 			title={'Theme: ' + theme}
 			onclick={() => setTheme(theme === 'system' ? 'dark' : theme === 'dark' ? 'light' : 'system')}
@@ -196,21 +207,39 @@
 			{theme === 'system' ? '◐' : theme === 'dark' ? '☾' : '☼'}
 		</button>
 	</header>
-	{#if testMode}<main><VoiceTest /></main>{:else}<main
-			class="grid items-center gap-12 py-12 md:min-h-[70vh] md:grid-cols-[1.65fr_1fr] md:gap-20"
-		>
-			<Lookup
-				{mode}
-				letters={profile.letters}
-				{call}
-				{open}
-				{level}
-				{fallback}
-				{edit}
-				last={entries[0]?.call ?? ''}
-				retry={() => begin()}
-				remote={() => begin(true)}
-			/>
+	<main class="grid items-center gap-12 py-12 md:min-h-[70vh] md:grid-cols-[1.65fr_1fr] md:gap-20">
+		<Lookup
+			{mode}
+			letters={profile.letters}
+			{call}
+			{open}
+			{level}
+			{fallback}
+			{edit}
+			last={entries[0]?.call ?? ''}
+			retry={() => begin()}
+			remote={() => begin(true)}
+		/>
+		<aside class="grid gap-4">
+			<button
+				class="relative z-10 flex min-h-11 cursor-pointer items-center justify-between gap-2 text-base font-semibold"
+				onclick={showSettings}
+				aria-haspopup="dialog"
+				disabled={mode === 'checking'}
+			>
+				QRZ check
+				<span class="font-normal underline underline-offset-4">
+					{connection
+						? connection.limited
+							? 'Limited'
+							: 'Connected'
+						: expired
+							? 'Reconnect'
+							: 'Off'}
+				</span>
+			</button>
 			<History {entries} {open} />
-		</main>{/if}
+		</aside>
+		{#if settings}<QrzCheck {connection} finish={finishSettings} />{/if}
+	</main>
 </div>

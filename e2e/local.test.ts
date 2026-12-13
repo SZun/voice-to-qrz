@@ -22,7 +22,11 @@ test('local WASM worker recognizes an injected WAV through capture', async ({ pa
 			}
 		});
 	});
-	await page.route('https://www.qrz.com/**', (r) => r.fulfill({ body: 'profile' }));
+	await page.context().route('https://www.qrz.com/**', (r) => r.fulfill({ body: 'profile' }));
+	// Exercise the automatic same-tab fallback under a popup blocker.
+	await page.addInitScript(() => {
+		window.open = () => null;
+	});
 	await page.goto('./');
 	const gesture = page.getByText('Tap anywhere to begin');
 	await expect(gesture.or(page.getByText('Listening…'))).toBeVisible({ timeout: 20000 });

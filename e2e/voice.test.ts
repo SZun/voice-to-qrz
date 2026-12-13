@@ -22,15 +22,16 @@ test('keeps distinct local history, restores theme, reopens without review', asy
 			])
 		);
 	});
-	await page.route('https://www.qrz.com/**', (r) => r.fulfill({ body: 'Profile' }));
+	await page.context().route('https://www.qrz.com/**', (r) => r.fulfill({ body: 'Profile' }));
 	await page.goto('./');
 	await page.getByRole('button', { name: /theme/i }).click();
 	const theme = await page.locator('html').getAttribute('data-theme');
 	await page.reload();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', theme!);
 	await expect(page.getByRole('button', { name: /K5ABC/ })).toHaveCount(0);
+	const tab = page.waitForEvent('popup');
 	await page.getByRole('button', { name: /W1AW/ }).click();
-	await expect(page).toHaveURL('https://www.qrz.com/db/W1AW');
+	await expect(await tab).toHaveURL('https://www.qrz.com/db/W1AW');
 });
 test('keeps theme and manual entry usable when local storage is unavailable', async ({ page }) => {
 	await page.addInitScript(() => {
