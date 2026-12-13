@@ -31,3 +31,21 @@ test('iPhone-sized WebKit keeps manual entry and history inside the viewport', a
 		await browser.close();
 	}
 });
+
+test('the tab icon and header share the radio artwork under the Pages path', async ({
+	page,
+	baseURL
+}) => {
+	await page.goto('./?voice-test=1');
+	const href = await page
+		.locator('link[rel="icon"]')
+		.evaluateAll((links) => links.map((link) => (link as HTMLLinkElement).href));
+	expect(href).toEqual([new URL('favicon.svg', baseURL).href]);
+	const icon = await page.request.get(href[0]);
+	expect(icon.headers()['content-type']).toContain('image/svg+xml');
+	const radio = page.locator('header svg use');
+	await expect(radio).toHaveAttribute('href', /favicon\.svg#radio$/);
+	await expect
+		.poll(() => radio.evaluate((node) => (node as SVGUseElement).getBBox().width))
+		.toBeGreaterThan(25);
+});

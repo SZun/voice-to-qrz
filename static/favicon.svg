@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      :root { color: white; }
+    }
+  </style>
+  <g id="radio" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+    <path d="M5 6Q-2 14 5 22M10 10Q6 14 10 18M27 6Q34 14 27 22M22 10Q26 14 22 18M11 28L16 14L21 28M13 24H19" />
+    <circle cx="16" cy="14" r="2" />
+  </g>
+</svg>
