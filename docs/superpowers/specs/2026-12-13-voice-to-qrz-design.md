@@ -8,15 +8,15 @@ Sam’s father opens a bookmark, says one amateur radio call sign in English, an
 
 **Only an uncertain but usable voice result asks for confirmation.** Keep the question inline in the live display. There is no confirmation page, countdown, or extra tap for a clear result.
 
-| Input or event | What the operator sees | Navigation |
-| --- | --- | --- |
-| Partial speech | The call sign forming beside an animated audio level | Never navigate on a partial result |
-| One clear, plausible call sign after one second of silence | The completed call sign | Open QRZ immediately, once |
-| One plausible candidate with uncertain recognition | “Did you say this?” with the candidate, Open QRZ, Edit and Retry | Wait for an explicit choice. Never accept on timeout |
-| Unusable speech, conflicting speakers or multiple call signs | Red “Busted call sign” with a reason, Retry and Edit | Stay here. Resume listening after a short delay unless editing |
-| Valid manual submission, corrected submission or history selection | The chosen call sign | Open QRZ immediately, once |
-| Invalid typed entry | “Busted call sign” with the editable input preserved | Stay in the editor |
-| Browser or network failure | Specific recovery instructions and manual entry | Never classify a technical failure as a bad call sign |
+| Input or event                                                     | What the operator sees                                           | Navigation                                                     |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------- |
+| Partial speech                                                     | The call sign forming beside an animated audio level             | Never navigate on a partial result                             |
+| One clear, plausible call sign after one second of silence         | The completed call sign                                          | Open QRZ immediately, once                                     |
+| One plausible candidate with uncertain recognition                 | “Did you say this?” with the candidate, Open QRZ, Edit and Retry | Wait for an explicit choice. Never accept on timeout           |
+| Unusable speech, conflicting speakers or multiple call signs       | Red “Busted call sign” with a reason, Retry and Edit             | Stay here. Resume listening after a short delay unless editing |
+| Valid manual submission, corrected submission or history selection | The chosen call sign                                             | Open QRZ immediately, once                                     |
+| Invalid typed entry                                                | “Busted call sign” with the editable input preserved             | Stay in the editor                                             |
+| Browser or network failure                                         | Specific recovery instructions and manual entry                  | Never classify a technical failure as a bad call sign          |
 
 Pause recognition while reviewing or editing. Retry discards the candidate and listens again. Canceling an utterance discards it without recording a lookup. Ignore callbacks from canceled or completed attempts. Returning from QRZ shows the last call sign and resumes listening without replaying the previous result.
 

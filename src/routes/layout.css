@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+body {
+	@apply bg-white text-neutral-950 dark:bg-neutral-950 dark:text-neutral-50;
+}
+:focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: 4px;
+}
+button:focus-visible {
+	outline-color: CanvasText;
+}
+
+:root {
+	color-scheme: light dark;
+}

@@ -1,6 +1,6 @@
 # Voice to QRZ Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task in this session. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task in this session. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Open the right QRZ profile hands-free from one spoken English call sign and ask for confirmation only when recognition is uncertain.
 
@@ -27,20 +27,20 @@
 
 First make the destination safe and manually usable. Next measure local recognition before committing to a model. Keep the manual path working through every voice milestone. Use the following ownership map.
 
-| Path under src | Responsibility |
-| --- | --- |
-| lib/callsign/validate.ts | Validate a single typed or decoded identifier |
-| lib/callsign/interpret.ts | Normalize English speech into a candidate or a reason to retry |
-| lib/lookup/decision.ts | Decide whether to wait, ask, retry or navigate |
-| lib/lookup/navigate.ts | Fixed QRZ URL and browser fallback order |
-| lib/lookup/history.ts | Local history expiry and deduplication |
-| lib/voice/capture.ts | Audio lifetime, levels and silence |
-| lib/voice/local.ts and lib/voice/recognizer.worker.ts | Fetch cached model and decode speech |
-| lib/voice/browser.ts | Opt-in alternate decoder |
-| lib/voice/session.ts | Own attempts, cleanup and one-shot decisions |
-| lib/ui/Lookup.svelte and lib/ui/History.svelte | Accessible display, correction and recent calls |
-| routes/+page.svelte | Compose browser dependencies after mount |
-| routes/+layout.ts and routes/+layout.svelte | Static prerender and global styles |
+| Path under src                                        | Responsibility                                                 |
+| ----------------------------------------------------- | -------------------------------------------------------------- |
+| lib/callsign/validate.ts                              | Validate a single typed or decoded identifier                  |
+| lib/callsign/interpret.ts                             | Normalize English speech into a candidate or a reason to retry |
+| lib/lookup/decision.ts                                | Decide whether to wait, ask, retry or navigate                 |
+| lib/lookup/navigate.ts                                | Fixed QRZ URL and browser fallback order                       |
+| lib/lookup/history.ts                                 | Local history expiry and deduplication                         |
+| lib/voice/capture.ts                                  | Audio lifetime, levels and silence                             |
+| lib/voice/local.ts and lib/voice/recognizer.worker.ts | Fetch cached model and decode speech                           |
+| lib/voice/browser.ts                                  | Opt-in alternate decoder                                       |
+| lib/voice/session.ts                                  | Own attempts, cleanup and one-shot decisions                   |
+| lib/ui/Lookup.svelte and lib/ui/History.svelte        | Accessible display, correction and recent calls                |
+| routes/+page.svelte                                   | Compose browser dependencies after mount                       |
+| routes/+layout.ts and routes/+layout.svelte           | Static prerender and global styles                             |
 
 ## Execution rules
 
@@ -50,32 +50,32 @@ At the end of each runnable milestone, share the preview, steps and results and 
 
 ### Task 1 — Manual QRZ lookup
 
-**Files** Create package.json, pnpm-lock.yaml, tsconfig.json, svelte.config.js, vite.config.ts, src/app.html, src/routes/+layout.{ts,svelte}, src/routes/+page.svelte, src/lib/callsign/validate.ts, src/lib/lookup/navigate.ts, src/lib/ui/Lookup.svelte, src/app.css, eslint.config.js, .prettierrc, playwright.config.ts and README.md. Extend .gitignore. Test in `src/lib/callsign/validate.test.ts`.
+**Files** Create package.json, pnpm-lock.yaml, tsconfig.json, vite.config.ts, src/app.html, src/routes/+layout.{ts,svelte}, src/routes/+page.svelte, src/lib/callsign/validate.ts, src/lib/lookup/navigate.ts, src/lib/ui/Lookup.svelte, src/routes/layout.css, eslint.config.js, prettier.config.js, playwright.config.ts and README.md. Extend .gitignore. Test in `src/lib/callsign/validate.test.ts`.
 
 **Interfaces** Typed string → validate(raw: string): string | null → profileUrl(raw: string): string | null.
 
 Bootstrap minimal SvelteKit with pnpm, static adapter, prerender, Tailwind, ESLint and Prettier. Start with an empty validator. Accept trimmed ASCII letters and digits with a prefix, district numeral and suffix. Test 3DA0ABC, 9A1ABC, K12AB, blanks, Unicode, slashes, query strings and two calls. Add e2e/manual.test.ts with Playwright routing https://www.qrz.com/** to a stub. Check invalid input remains editable and valid submission navigates once without review. Verify build under /voice-to-qrz/.
 
-- [ ] Write the first failing example in a test block.
+- [x] Write the first failing example in a test block.
 
 ```ts
-expect(profileUrl(" w1aw ")).toBe("https://www.qrz.com/db/W1AW")
+expect(profileUrl(' w1aw ')).toBe('https://www.qrz.com/db/W1AW');
 ```
 
-- [ ] Run `pnpm exec vitest run src/lib/callsign/validate.test.ts` and verify the expected URL is missing.
-- [ ] Implement the smallest passing change. Use this core logic as the starting point.
+- [x] Run `pnpm exec vitest run src/lib/callsign/validate.test.ts` and verify the expected URL is missing.
+- [x] Implement the smallest passing change. Use this core logic as the starting point.
 
 ```ts
 export function profileUrl(raw: string): string | null {
-  const call = validate(raw)
-  return call ? `https://www.qrz.com/db/${call}` : null
+	const call = validate(raw);
+	return call ? `https://www.qrz.com/db/${call}` : null;
 }
 ```
 
-- [ ] Rerun `pnpm exec vitest run src/lib/callsign/validate.test.ts` and require a pass.
-- [ ] Repeat the red and green cycle for each case listed above. Review and refactor with passing tests.
-- [ ] Run `pnpm lint && pnpm check && pnpm test:unit --run && pnpm build && pnpm exec playwright test`. Demonstrate the result with `pnpm dev`.
-- [ ] Review `git diff --cached --check` and checkpoint as `feat: open a validated typed call sign on QRZ` when authorized.
+- [x] Rerun `pnpm exec vitest run src/lib/callsign/validate.test.ts` and require a pass.
+- [x] Repeat the red and green cycle for each case listed above. Review and refactor with passing tests.
+- [x] Run `pnpm lint && pnpm check && pnpm test:unit --run && pnpm build && pnpm exec playwright test`. Demonstrate the result with `pnpm dev`.
+- [x] Review `git diff --cached --check` and checkpoint as `feat: open a validated typed call sign on QRZ` when authorized.
 
 ### Task 2 — Interpret spoken English
 
@@ -88,15 +88,27 @@ Strip only anchored conversational phrases. Test “double u”, “x-ray”, di
 - [ ] Write the first failing example in a test block.
 
 ```ts
-expect(interpret("Please look up Washington One Apple Banana Charlie")).toBe("W1ABC")
+expect(interpret('Please look up Washington One Apple Banana Charlie')).toBe('W1ABC');
 ```
 
 - [ ] Run `pnpm exec vitest run src/lib/callsign/interpret.test.ts` and verify the expected call sign is missing.
 - [ ] Implement the smallest passing change. Use this core logic as the starting point.
 
 ```ts
-const digitOrLetter: Record<string,string> = {oh:"O",zero:"0",one:"1",won:"1",two:"2",too:"2",four:"4",for:"4",eight:"8",ate:"8",niner:"9"}
-const symbol = (word:string) => digitOrLetter[word] ?? word.charAt(0).toUpperCase()
+const digitOrLetter: Record<string, string> = {
+	oh: 'O',
+	zero: '0',
+	one: '1',
+	won: '1',
+	two: '2',
+	too: '2',
+	four: '4',
+	for: '4',
+	eight: '8',
+	ate: '8',
+	niner: '9'
+};
+const symbol = (word: string) => digitOrLetter[word] ?? word.charAt(0).toUpperCase();
 ```
 
 - [ ] Rerun `pnpm exec vitest run src/lib/callsign/interpret.test.ts` and require a pass.
@@ -115,18 +127,26 @@ Exercise all four outcomes including absent confidence, conflicting speakers and
 - [ ] Write the first failing example in a test block.
 
 ```ts
-expect(decide({call:"W1AW",final:true,stable:true,reliable:true,conflict:false})).toBe("open")
+expect(decide({ call: 'W1AW', final: true, stable: true, reliable: true, conflict: false })).toBe(
+	'open'
+);
 ```
 
 - [ ] Run `pnpm exec vitest run src/lib/lookup/decision.test.ts` and verify the expected open decision is missing.
 - [ ] Implement the smallest passing change. Use this core logic as the starting point.
 
 ```ts
-export type Evidence = {call:string|null;final:boolean;stable:boolean;reliable:boolean;conflict:boolean}
-export function decide(e:Evidence) {
-  if (!e.final) return "wait"
-  if (!e.call || e.conflict) return "retry"
-  return e.stable && e.reliable ? "open" : "review"
+export type Evidence = {
+	call: string | null;
+	final: boolean;
+	stable: boolean;
+	reliable: boolean;
+	conflict: boolean;
+};
+export function decide(e: Evidence) {
+	if (!e.final) return 'wait';
+	if (!e.call || e.conflict) return 'retry';
+	return e.stable && e.reliable ? 'open' : 'review';
 }
 ```
 
@@ -146,15 +166,15 @@ Measure Vosk small English first. Use a browser worker with 16 kHz mono samples 
 - [ ] Write the first failing example in a test block.
 
 ```ts
-await expect(decode(new Float32Array(), "english")).rejects.toThrow("No audio")
+await expect(decode(new Float32Array(), 'english')).rejects.toThrow('No audio');
 ```
 
 - [ ] Run `pnpm exec vitest run src/lib/voice/local.test.ts` and verify the expected rejection is missing.
 - [ ] Implement the smallest passing change. Use this core logic as the starting point.
 
 ```ts
-if (!samples.length) throw new Error("No audio")
-worker.postMessage({samples,mode})
+if (!samples.length) throw new Error('No audio');
+worker.postMessage({ samples, mode });
 ```
 
 - [ ] Rerun `pnpm exec vitest run src/lib/voice/local.test.ts` and require a pass.
@@ -173,15 +193,36 @@ Add tests for silence before speech, repeated silent frames, resumed speech, tra
 - [ ] Write the first failing example in a test block.
 
 ```ts
-vi.useFakeTimers(); const finish=vi.fn(); const activity=watchSilence(finish); activity(true); activity(false); vi.advanceTimersByTime(999); expect(finish).not.toHaveBeenCalled(); vi.advanceTimersByTime(1); expect(finish).toHaveBeenCalledOnce()
+vi.useFakeTimers();
+const finish = vi.fn();
+const activity = watchSilence(finish);
+activity(true);
+activity(false);
+vi.advanceTimersByTime(999);
+expect(finish).not.toHaveBeenCalled();
+vi.advanceTimersByTime(1);
+expect(finish).toHaveBeenCalledOnce();
 ```
 
 - [ ] Run `pnpm exec vitest run src/lib/voice/capture.test.ts` and verify the expected silence callback is missing.
 - [ ] Implement the smallest passing change. Use this core logic as the starting point.
 
 ```ts
-let heard=false, timer:ReturnType<typeof setTimeout>|undefined
-return (speech:boolean)=>{ if(speech){heard=true;clearTimeout(timer);timer=undefined} else if(heard && timer===undefined){timer=setTimeout(()=>{heard=false;timer=undefined;finish()},1000)} }
+let heard = false,
+	timer: ReturnType<typeof setTimeout> | undefined;
+return (speech: boolean) => {
+	if (speech) {
+		heard = true;
+		clearTimeout(timer);
+		timer = undefined;
+	} else if (heard && timer === undefined) {
+		timer = setTimeout(() => {
+			heard = false;
+			timer = undefined;
+			finish();
+		}, 1000);
+	}
+};
 ```
 
 - [ ] Rerun `pnpm exec vitest run src/lib/voice/capture.test.ts` and require a pass.
@@ -200,15 +241,29 @@ Test duplicate final events, stale callbacks, pagehide, pageshow, denied access 
 - [ ] Write the first failing example in a test block.
 
 ```ts
-const open=vi.fn(); const attempt=createAttempt(open); attempt.cancel(); attempt.accept({call:"K5DEF",final:true,stable:true,reliable:true,conflict:false}); expect(open).not.toHaveBeenCalled()
+const open = vi.fn();
+const attempt = createAttempt(open);
+attempt.cancel();
+attempt.accept({ call: 'K5DEF', final: true, stable: true, reliable: true, conflict: false });
+expect(open).not.toHaveBeenCalled();
 ```
 
 - [ ] Run `pnpm exec vitest run src/lib/voice/session.test.ts` and verify the expected cancellation is missing.
 - [ ] Implement the smallest passing change. Use this core logic as the starting point.
 
 ```ts
-let active=true
-return {cancel(){active=false},accept(e:Evidence){if(active && decide(e)==="open" && e.call){active=false;open(e.call)}}}
+let active = true;
+return {
+	cancel() {
+		active = false;
+	},
+	accept(e: Evidence) {
+		if (active && decide(e) === 'open' && e.call) {
+			active = false;
+			open(e.call);
+		}
+	}
+};
 ```
 
 - [ ] Rerun `pnpm exec vitest run src/lib/voice/session.test.ts` and require a pass.
@@ -218,7 +273,7 @@ return {cancel(){active=false},accept(e:Evidence){if(active && decide(e)==="open
 
 ### Task 7 — Layout C and history
 
-**Files** Create src/lib/lookup/history.ts and src/lib/ui/History.svelte. Update src/lib/ui/Lookup.svelte, src/app.css and src/routes/+page.svelte. Test in `src/lib/lookup/history.test.ts`.
+**Files** Create src/lib/lookup/history.ts and src/lib/ui/History.svelte. Update src/lib/ui/Lookup.svelte, src/routes/layout.css and src/routes/+page.svelte. Test in `src/lib/lookup/history.test.ts`.
 
 **Interfaces** recent(rows: Entry[], now: number): Entry[] consumes Entry = {call:string, at:number}.
 
@@ -227,15 +282,23 @@ Test exact expiry, corrupt storage, denied storage and repeated history selectio
 - [ ] Write the first failing example in a test block.
 
 ```ts
-expect(recent([{call:"W1AW",at:1},{call:"W1AW",at:2}],3)).toEqual([{call:"W1AW",at:2}])
+expect(
+	recent(
+		[
+			{ call: 'W1AW', at: 1 },
+			{ call: 'W1AW', at: 2 }
+		],
+		3
+	)
+).toEqual([{ call: 'W1AW', at: 2 }]);
 ```
 
 - [ ] Run `pnpm exec vitest run src/lib/lookup/history.test.ts` and verify the expected single recent entry is missing.
 - [ ] Implement the smallest passing change. Use this core logic as the starting point.
 
 ```ts
-const fresh=rows.filter(r=>r.at>now-90*86400000).sort((a,b)=>b.at-a.at)
-return fresh.filter((r,i)=>fresh.findIndex(x=>x.call===r.call)===i)
+const fresh = rows.filter((r) => r.at > now - 90 * 86400000).sort((a, b) => b.at - a.at);
+return fresh.filter((r, i) => fresh.findIndex((x) => x.call === r.call) === i);
 ```
 
 - [ ] Rerun `pnpm exec vitest run src/lib/lookup/history.test.ts` and require a pass.
@@ -254,14 +317,15 @@ Use Svelte Testing Library for every decision-table row. Inject simulated recogn
 - [ ] Write the first failing example in a test block.
 
 ```ts
-render(Lookup,{props:{decision:"review",call:"K5DEF"}}); expect(screen.getByText("Did you say this?")).toBeVisible()
+render(Lookup, { props: { decision: 'review', call: 'K5DEF' } });
+expect(screen.getByText('Did you say this?')).toBeVisible();
 ```
 
 - [ ] Run `pnpm exec vitest run src/lib/ui/Lookup.test.ts` and verify the expected inline prompt is missing.
 - [ ] Implement the smallest passing change. Use this core logic as the starting point.
 
 ```svelte
-{#if decision === "review"}<p>Did you say this?</p>{/if}
+{#if decision === 'review'}<p>Did you say this?</p>{/if}
 ```
 
 - [ ] Rerun `pnpm exec vitest run src/lib/ui/Lookup.test.ts` and require a pass.
@@ -280,7 +344,8 @@ Serve the built project at the repository path for the test. Verify worker and m
 - [ ] Write the first failing example in a test block.
 
 ```ts
-await page.goto("/voice-to-qrz/"); await expect(page.getByText("Voice to QRZ",{exact:true})).toBeVisible()
+await page.goto('/voice-to-qrz/');
+await expect(page.getByText('Voice to QRZ', { exact: true })).toBeVisible();
 ```
 
 - [ ] Run `pnpm exec playwright test e2e/pages.test.ts` and verify the expected built page is missing.
