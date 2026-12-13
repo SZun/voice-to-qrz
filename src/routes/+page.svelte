@@ -13,7 +13,7 @@
 	import { browserListen, browserEngine } from '../lib/voice/browser';
 
 	let testMode = $state(false);
-	let profile = defaults;
+	let profile = $state(defaults);
 	function changeView() {
 		stop();
 		const url = new URL(location.href);
@@ -28,9 +28,7 @@
 		fallback = $state(false),
 		theme = $state('system');
 	let cancel = () => {};
-	let retryTimer: ReturnType<typeof setTimeout>;
 	function stop() {
-		clearTimeout(retryTimer);
 		cancel();
 		level = 0;
 	}
@@ -86,14 +84,11 @@
 		const attempt = createAttempt(
 			() => controller.abort(),
 			(e) => {
-				call = e.call ?? '';
+				call = e.call ?? e.draft ?? '';
 				const decision = decide(e);
 				if (decision === 'open') open(call);
 				else if (decision === 'review') mode = 'review';
-				else {
-					mode = 'retry';
-					retryTimer = setTimeout(() => begin(), 3500);
-				}
+				else mode = 'retry';
 			}
 		);
 		cancel = attempt.cancel;
@@ -149,21 +144,28 @@
 		} catch {
 			/* Private browsing or damaged data must not block lookup. */
 		}
-		begin();
+		let paused = document.hidden;
+		if (!paused) begin();
+		const pause = () => {
+			paused = true;
+			stop();
+		};
 		const visibility = () => {
-			if (document.hidden) stop();
-			else if (['loading', 'listening', 'opening', 'retry'].includes(mode)) begin();
+			if (document.hidden) return pause();
+			if (!paused) return;
+			paused = false;
+			if (['loading', 'listening', 'opening'].includes(mode)) begin();
 		};
 		const restore = (event: PageTransitionEvent) => {
 			if (event.persisted) visibility();
 		};
 		document.addEventListener('visibilitychange', visibility);
-		window.addEventListener('pagehide', stop);
+		window.addEventListener('pagehide', pause);
 		window.addEventListener('pageshow', restore);
 		return () => {
 			stop();
 			document.removeEventListener('visibilitychange', visibility);
-			window.removeEventListener('pagehide', stop);
+			window.removeEventListener('pagehide', pause);
 			window.removeEventListener('pageshow', restore);
 		};
 	});
@@ -199,6 +201,7 @@
 		>
 			<Lookup
 				{mode}
+				letters={profile.letters}
 				{call}
 				{open}
 				{level}

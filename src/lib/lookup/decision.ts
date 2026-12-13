@@ -1,5 +1,6 @@
 export type Evidence = {
 	call: string | null;
+	draft?: string;
 	final: boolean;
 	stable: boolean;
 	reliable: boolean;

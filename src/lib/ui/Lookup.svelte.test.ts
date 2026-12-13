@@ -28,3 +28,12 @@ it('keeps a typed call visible offline without showing a recognition error', () 
 	expect(screen.getByDisplayValue('VE3NEA')).toBeTruthy();
 	expect(screen.queryByRole('alert')).toBeNull();
 });
+
+it('makes the current vocabulary clear before speaking', () => {
+	render(Lookup, { props: { mode: 'listening', call: '', letters: true } });
+	expect(screen.getByText(/Spell one call sign/i)).toBeTruthy();
+});
+it('shows the active radio setting even with a previous lookup', () => {
+	render(Lookup, { props: { mode: 'listening', call: '', letters: false, last: 'K9A' } });
+	expect(screen.getByText(/radio phonetics/i)).toBeTruthy();
+});

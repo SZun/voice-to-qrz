@@ -1,9 +1,9 @@
 # Voice to QRZ
 
-Open the page and allow the microphone. Wait for **Listening…** and say a call sign such as “Whiskey One Alpha Whiskey”. Pause for one second. Clear results open QRZ in the same tab. Back returns to the app. If the browser requires a gesture, tap the screen or use the keyboard to activate “Tap anywhere to begin”.
+Open the page and allow the microphone. Wait for **Listening…** and spell a call sign such as “K four R X”. A fresh browser uses spelled letters. If the browser has saved radio phonetics, say “Kilo four Romeo X-ray” or reset the saved settings in Voice test. Pause for one second. Clear results open QRZ in the same tab. Back returns to the app. If the browser requires a gesture, tap the screen or use the keyboard to activate “Tap anywhere to begin”.
 
 - **Did you say this?** offers Open QRZ, Edit and Retry. Only uncertain voice results use this prompt.
-- **Busted call sign** means the app could not interpret a single usable call. Edit pauses automatic retry. QRZ itself handles missing profiles.
+- **Busted call sign** means the app could not interpret a single usable call. The microphone stops. Choose Retry to speak again or Edit to correct the call. QRZ itself handles missing profiles.
 - **Type a call sign** works without speech recognition. Use letters and digits without slash modifiers.
 - Recent lookups stay in this browser for 90 days. The theme control cycles between system, dark and light.
 

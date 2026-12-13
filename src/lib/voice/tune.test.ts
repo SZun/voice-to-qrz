@@ -86,3 +86,13 @@ it.each(['w three d e f', 'g four a b c', 'n seven a b', 'k two x y z', 'k one a
 		expect(decide(assess(nothing, nothing, { text, confidence: 0.95 }, true).result)).toBe('open');
 	}
 );
+
+it('keeps an incomplete spelling available for editing without opening it', () => {
+	const a = assess(nothing, nothing, { text: 'k four', confidence: 1 }, true);
+	expect(decide(a.result)).toBe('retry');
+	expect(a.result.call).toBeNull();
+	expect(a.result.draft).toBe('K4');
+	expect(
+		assess(nothing, nothing, { text: 'k four [unk]', confidence: 1 }, true).result.draft
+	).toBeUndefined();
+});

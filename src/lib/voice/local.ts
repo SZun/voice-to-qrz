@@ -1,5 +1,5 @@
 import type { Model } from 'vosk-browser';
-import { interpret, requestsRepeat } from '../callsign/interpret';
+import { interpret, previewCall, requestsRepeat } from '../callsign/interpret';
 import type { Evidence } from '../lookup/decision';
 
 export type Reading = { text: string; confidence: number };
@@ -113,12 +113,14 @@ export function readingConfidence(words?: { conf: number }[]) {
 export function spelledEvidence({ text, confidence }: Reading): Evidence {
 	const fragment = /\b(?:start|over|double(?! (?:you|u)\b))\b/i.test(text);
 	const call = fragment ? null : interpret(text);
+	const draft = !call && !fragment ? previewCall(text) : null;
 	// A trailing E can merge with an "ee" sound, including before an
 	// "eh" onset such as F or M. Keep the heard call intact for review.
 	const possibleMissingE = /[0-9][BCDEGPTVZ][FLMNSX]?$/.test(call ?? '');
 	return {
 		call,
 		final: true,
+		draft: draft && draft.length <= 10 ? draft : undefined,
 		stable: !!call && !possibleMissingE,
 		reliable: confidence >= 0.95 && confidence <= 1,
 		conflict: requestsRepeat(text)

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 test('local WASM worker recognizes an injected WAV through capture', async ({ page }) => {
 	const file = process.env.QRZ_TEST_WAV;
 	await page.addInitScript(() => {
+		localStorage.setItem('qrz.voice.v1', JSON.stringify({ letters: false, threshold: 0.012 }));
 		const source = new AudioContext();
 		let output: MediaStreamAudioDestinationNode;
 		navigator.mediaDevices.getUserMedia = () => {

@@ -68,3 +68,42 @@ test('hiding the page cancels a queued lookup', async ({ page }) => {
 	await page.waitForTimeout(1200);
 	expect(visits).toHaveLength(0);
 });
+
+test('a failed call remains available for correction until the operator retries', async ({
+	page
+}) => {
+	const visits = await simulate(page, 'not a call', 0.99);
+	await expect(page.getByRole('alert')).toHaveText('Busted call sign');
+	await page.waitForTimeout(3800);
+	await expect(page.getByRole('alert')).toHaveText('Busted call sign', { timeout: 500 });
+	await page.evaluate(() => {
+		document.dispatchEvent(new Event('visibilitychange'));
+	});
+	await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+	await page.getByRole('button', { name: 'Retry' }).click();
+	await expect(page.getByText('Voice lookup unavailable')).toBeVisible();
+	expect(visits).toHaveLength(0);
+});
+
+test('duplicate visibility and restore events never start a second simultaneous capture', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		navigator.mediaDevices.getUserMedia = () => {
+			sessionStorage.setItem('starts', String(Number(sessionStorage.getItem('starts')) + 1));
+			return new Promise<MediaStream>(() => {});
+		};
+	});
+	await page.goto('./');
+	const starts = () => page.evaluate(() => sessionStorage.getItem('starts'));
+	await expect.poll(starts).toBe('1');
+	await page.evaluate(() => {
+		document.dispatchEvent(new Event('visibilitychange'));
+		Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+		document.dispatchEvent(new Event('visibilitychange'));
+		Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+		document.dispatchEvent(new Event('visibilitychange'));
+		window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+	});
+	expect(await starts()).toBe('2');
+});

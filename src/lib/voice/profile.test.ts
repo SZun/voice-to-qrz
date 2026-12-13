@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { fit, canSave, parseProfile, type Sample } from './profile';
+import { defaults, fit, canSave, parseProfile, type Sample } from './profile';
 const sample: Sample = { expected: 'W1AW', radio: null, letters: 'W1AW', peak: 0.025 };
 it('learns the better vocabulary and a bounded quiet speech threshold', () => {
 	expect(fit([sample, sample, sample, sample])).toEqual({ letters: true, threshold: 0.005 });
@@ -25,4 +25,9 @@ it('rejects weak or worse held-out scores and corrupt preferences', () => {
 	expect(parseProfile('oops')).toBeNull();
 	expect(parseProfile('{"threshold":0,"letters":true}')).toBeNull();
 	expect(parseProfile(JSON.stringify(p))).toEqual(p);
+});
+
+it('starts in spelling mode on devices without saved settings', () => {
+	expect(defaults.letters).toBe(true);
+	expect(parseProfile('{"letters":false,"threshold":0.012}')?.letters).toBe(false);
 });

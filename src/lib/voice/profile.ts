@@ -6,7 +6,7 @@ export type Sample = {
 	peak: number;
 	details?: ReturnType<typeof import('./tune').assess>['details'];
 };
-export const defaults: Profile = { letters: false, threshold: 0.012 };
+export const defaults: Profile = { letters: true, threshold: 0.012 };
 export function fit(rows: Sample[]): Profile {
 	const peaks = rows.map((r) => r.peak).sort((a, b) => a - b);
 	const median = peaks[Math.floor(peaks.length / 2)];
@@ -25,7 +25,8 @@ export function score(profile: Profile, rows: Sample[]) {
 }
 export function canSave(profile: Profile, rows: Sample[]) {
 	return (
-		rows.length === checks.length && score(profile, rows) >= Math.max(3, score(defaults, rows))
+		rows.length === checks.length &&
+		score(profile, rows) >= Math.max(3, rows.filter((row) => row.radio === row.expected).length)
 	);
 }
 export function parseProfile(raw: string | null): Profile | null {

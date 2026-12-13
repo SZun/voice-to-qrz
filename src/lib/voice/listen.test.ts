@@ -36,7 +36,9 @@ it('runs just the letter recognizer for a saved spelling profile', async () => {
 		.spyOn(local, 'getModel')
 		.mockResolvedValue(model as unknown as import('vosk-browser').Model);
 	const controller = new AbortController();
-	const ready = vi.fn();
+	const ready = vi.fn(),
+		fail = vi.fn();
+	vi.useFakeTimers();
 	const stream = { getAudioTracks: () => [{}], getTracks: () => [] };
 	vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: () => Promise.resolve(stream) } });
 	vi.stubGlobal(
@@ -63,11 +65,14 @@ it('runs just the letter recognizer for a saved spelling profile', async () => {
 			partial: vi.fn(),
 			level: vi.fn(),
 			finish: vi.fn(),
-			fail: vi.fn()
+			fail
 		});
 		expect(ready).toHaveBeenCalledOnce();
 		expect(grammars).toEqual([expect.stringContaining('"w"')]);
+		vi.advanceTimersByTime(4000);
+		expect(fail).toHaveBeenCalledExactlyOnceWith('unavailable');
 	} finally {
+		vi.useRealTimers();
 		controller.abort();
 		load.mockRestore();
 		vi.unstubAllGlobals();

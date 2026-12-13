@@ -61,30 +61,50 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 		const alternate = sink.measure
 			? decoder(model, profile.letters ? true : 'letters', () => {})
 			: null;
-		const silence = watchSilence(() => {
-			node.port.onmessage = null;
-			source.disconnect();
-			release();
-			void Promise.all([english?.finish(), specialized.finish(), alternate?.finish()])
-				.then(([a, b, c]) => {
-					if (signal.aborted) return;
-					if (a && c && sink.measure) {
-						const { radio, letters, details } = assess(
-							a,
-							profile.letters ? c : b,
-							profile.letters ? b : c,
-							profile.letters
-						);
-						sink.measure({ radio, letters, details, peak });
-					} else sink.finish(a ? combine(a, b) : spelledEvidence(b));
-				})
-				.catch(() => {
-					if (!signal.aborted) sink.fail('unavailable');
-				});
-		});
+		const stalled = () => {
+			if (!signal.aborted) sink.fail('unavailable');
+		};
+		let watchdog = setTimeout(stalled, 4000);
+		const silence = watchSilence(
+			() => {
+				clearTimeout(watchdog);
+				node.port.onmessage = null;
+				source.disconnect();
+				release();
+				void Promise.all([english?.finish(), specialized.finish(), alternate?.finish()])
+					.then(([a, b, c]) => {
+						if (signal.aborted) return;
+						if (a && c && sink.measure) {
+							const { radio, letters, details } = assess(
+								a,
+								profile.letters ? c : b,
+								profile.letters ? b : c,
+								profile.letters
+							);
+							sink.measure({ radio, letters, details, peak });
+						} else sink.finish(a ? combine(a, b) : spelledEvidence(b));
+					})
+					.catch(() => {
+						if (!signal.aborted) sink.fail('unavailable');
+					});
+			},
+			sink.measure
+				? undefined
+				: () => {
+						if (!signal.aborted)
+							sink.finish({
+								call: null,
+								final: true,
+								stable: false,
+								reliable: false,
+								conflict: false
+							});
+					}
+		);
 		signal.addEventListener(
 			'abort',
 			() => {
+				clearTimeout(watchdog);
 				silence.stop();
 				node.port.close();
 				node.disconnect();
@@ -106,6 +126,8 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 		);
 		node.port.onmessage = (e: MessageEvent<Float32Array>) => {
 			if (signal.aborted) return;
+			clearTimeout(watchdog);
+			watchdog = setTimeout(stalled, 4000);
 			const level = processFrame(e.data);
 			peak = Math.max(peak, level / 10);
 			sink.level(level);

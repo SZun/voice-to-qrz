@@ -5,6 +5,7 @@
 		mode,
 		call,
 		last = '',
+		letters = true,
 		level = 0,
 		fallback = false,
 		open = () => {},
@@ -15,6 +16,7 @@
 		mode: Mode;
 		call: string;
 		last?: string;
+		letters?: boolean;
 		level?: number;
 		fallback?: boolean;
 		open?: (call: string) => void;
@@ -46,7 +48,7 @@
 		<p role="alert" class="text-xl font-semibold text-red-700 dark:text-red-400">
 			Busted call sign
 		</p>
-		<p>Couldn't identify one call sign. Say it again or edit it.</p>
+		<p>Listening stopped. Choose Retry to speak again or Edit to type the call sign.</p>
 	{:else if mode !== 'manual'}
 		<p role="status" class="text-xl font-medium">{labels[mode]}</p>
 	{/if}
@@ -61,9 +63,14 @@
 				></span>
 			{/each}
 		</div>
-		{#if !call && !last}<p class="text-lg">Say a call sign.</p>{:else if !call}<p>
-				Last lookup
-			</p>{/if}
+		{#if !call}
+			<p class="text-lg">
+				{letters
+					? 'Spell one call sign, then pause. For example, “K four R X”.'
+					: 'Use radio phonetics, then pause. For example, “Kilo four Romeo X-ray”.'}
+			</p>
+			{#if last}<p>Last lookup</p>{/if}
+		{/if}
 	{/if}
 	{#if ['review', 'listening', 'opening', 'retry', 'blocked'].includes(mode) && (call || (mode === 'listening' && last))}
 		<strong class="display font-mono tracking-tight" class:long={(call || last).length > 6}>

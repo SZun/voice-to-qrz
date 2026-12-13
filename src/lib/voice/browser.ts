@@ -51,19 +51,20 @@ export function browserListen(
 		ended = result.isFinal;
 		if (ended) timer = setTimeout(() => accept(e), 1000);
 	};
+	function noResult() {
+		if (ended || stopped) return;
+		ended = true;
+		accept(browserEvidence('', 0, ''));
+	}
 	rec.onerror = (event) => {
-		if (!stopped && event.error !== 'no-speech') fail();
+		if (stopped) return;
+		if (event.error === 'no-speech') noResult();
+		else {
+			ended = true;
+			fail();
+		}
 	};
-	rec.onend = () => {
-		if (!ended && !stopped)
-			timer = setTimeout(() => {
-				try {
-					rec.start();
-				} catch {
-					fail();
-				}
-			}, 350);
-	};
+	rec.onend = noResult;
 	rec.start();
 	return () => {
 		stopped = true;
