@@ -3,18 +3,18 @@ import type { Model } from 'vosk-browser';
 import { combine, decoder, readingConfidence } from './local';
 import { decide } from '../lookup/decision';
 const standard = { text: 'whiskey one alpha whiskey', confidence: 0.99 };
-it('requires reliable consensus for automatic navigation', () => {
+it('opens a single radio call and rejects competing or missing calls', () => {
 	expect(decide(combine(standard, standard))).toBe('open');
-	expect(decide(combine(standard, { ...standard, confidence: 0 }))).toBe('review');
+	expect(decide(combine(standard, { ...standard, confidence: 0 }))).toBe('open');
 	expect(decide(combine(standard, { text: 'kilo five delta', confidence: 1 }))).toBe('retry');
-	expect(decide(combine(standard, { text: '[unk]', confidence: 1 }))).toBe('review');
+	expect(decide(combine(standard, { text: '[unk]', confidence: 1 }))).toBe('open');
 	expect(decide(combine({ text: '', confidence: 0 }, { text: '', confidence: 0 }))).toBe('retry');
 });
-it('trusts identical full words when the phonetic evidence is strong', () => {
+it('opens matching radio calls even when the exact words differ', () => {
 	expect(decide(combine({ ...standard, confidence: 0.62 }, standard))).toBe('open');
 	expect(
 		decide(combine({ ...standard, confidence: 0.62, text: 'whiskey one alpha westgate' }, standard))
-	).toBe('review');
+	).toBe('open');
 });
 it('treats empty and malformed word evidence as uncertain', () => {
 	expect(readingConfidence([])).toBe(0);

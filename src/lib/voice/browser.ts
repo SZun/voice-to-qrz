@@ -1,14 +1,7 @@
 import { interpret, previewCall } from '../callsign/interpret';
 import type { Evidence } from '../lookup/decision';
-export function browserEvidence(text: string, confidence: number, previous: string): Evidence {
-	const call = interpret(text);
-	return {
-		call,
-		final: true,
-		reliable: confidence >= 0.95,
-		stable: call === previous,
-		conflict: false
-	};
+export function browserEvidence(text: string, final: boolean): Evidence {
+	return { call: interpret(text), final, conflict: false };
 }
 interface Engine {
 	lang: string;
@@ -36,16 +29,14 @@ export function browserListen(
 	const rec = new engine();
 	rec.lang = 'en-US';
 	rec.interimResults = true;
-	let last = '',
-		ended = false,
+	let ended = false,
 		stopped = false;
 	let timer: ReturnType<typeof setTimeout>;
 	rec.onresult = (event) => {
 		if (stopped) return;
 		const result = event.results[0];
-		const { transcript, confidence } = result[0];
-		const e = browserEvidence(transcript, confidence, last);
-		last = e.call ?? '';
+		const { transcript } = result[0];
+		const e = browserEvidence(transcript, result.isFinal);
 		partial(previewCall(transcript) ?? '');
 		clearTimeout(timer);
 		ended = result.isFinal;
@@ -54,7 +45,7 @@ export function browserListen(
 	function noResult() {
 		if (ended || stopped) return;
 		ended = true;
-		accept(browserEvidence('', 0, ''));
+		accept(browserEvidence('', true));
 	}
 	rec.onerror = (event) => {
 		if (stopped) return;

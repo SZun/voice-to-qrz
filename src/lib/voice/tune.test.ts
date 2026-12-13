@@ -22,10 +22,11 @@ it.each([
 	['then seven a be', 'n seven a b', 'N7AB'],
 	['double three d e f', 'w three d e f', 'W3DEF'],
 	['she for a b c', 'g four a b c', 'G4ABC']
-])('offers a spelled initial for review when dictation hears %s', (text, spelling, call) => {
+])('opens the spelled call even when dictation hears %s', (text, spelling, call) => {
 	const a = assess({ text, confidence: 1 }, nothing, { text: spelling, confidence: 0.72 }, true);
 	expect(a.letters).toBe(call);
-	expect(decide(a.result)).toBe('review');
+	expect(decide(a.result)).toBe('open');
+	expect(a.details.action).toBe('open');
 });
 it.each([
 	'n seven a b and k two c',
@@ -68,16 +69,21 @@ it('reports the letter decision independently of radio mode and dictation', () =
 	expect(a.details).toEqual({ english: 'D3DEF', spelled: 'W3DEF', action: 'open' });
 	expect(a.letters).toBe('W3DEF');
 });
-it.each([0, 0.94, NaN, 1.1])('confirms weak or invalid letter confidence %s', (confidence) => {
-	const a = assess(letters, nothing, { ...letters, confidence }, true);
-	expect(decide(a.result)).toBe('review');
-});
+it.each([0, 0.94, NaN, 1.1])(
+	'opens a valid call regardless of the confidence metadata %s',
+	(confidence) => {
+		const a = assess(letters, nothing, { ...letters, confidence }, true);
+		expect(decide(a.result)).toBe('open');
+		expect(a.details.action).toBe('open');
+	}
+);
 
-it.each(['w three d f', 'k five d', 'v e three b m'])(
-	'confirms short endings where an E may have merged into a letter name in %s',
+it.each(['w three d f', 'k five d', 'v e three b m', 'n nine g h'])(
+	'opens a valid short suffix exactly as heard in %s',
 	(text) => {
 		const a = assess(nothing, nothing, { text, confidence: 1 }, true);
-		expect(decide(a.result)).toBe('review');
+		expect(decide(a.result)).toBe('open');
+		expect(a.details.action).toBe('open');
 	}
 );
 it.each(['w three d e f', 'g four a b c', 'n seven a b', 'k two x y z', 'k one a'])(

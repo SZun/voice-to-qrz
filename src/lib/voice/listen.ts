@@ -95,8 +95,6 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 							sink.finish({
 								call: null,
 								final: true,
-								stable: false,
-								reliable: false,
 								conflict: false
 							});
 					}

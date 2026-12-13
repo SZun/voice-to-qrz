@@ -43,12 +43,12 @@ test('opens one clear call without review, and never replays on return', async (
 	expect(await page.evaluate(() => sessionStorage.getItem('reviewed'))).toBeNull();
 	expect(visits).toEqual(['https://www.qrz.com/db/W1AW']);
 });
-test('waits for an explicit choice on uncertain speech', async ({ page }) => {
+test('opens a single valid final call exactly once even at low confidence', async ({ page }) => {
 	const visits = await simulate(page, 'kilo five delta echo foxtrot', 0.3);
-	await expect(page.getByText('Did you say this?')).toBeVisible();
-	expect(visits).toHaveLength(0);
-	await page.getByRole('button', { name: 'Open QRZ' }).click();
 	await expect(page).toHaveURL('https://www.qrz.com/db/K5DEF');
+	expect(visits).toEqual(['https://www.qrz.com/db/K5DEF']);
+	await page.goBack();
+	expect(await page.evaluate(() => sessionStorage.getItem('reviewed'))).toBeNull();
 });
 test('editing cancels error retry', async ({ page }) => {
 	const visits = await simulate(page, 'not a call', 0.99);

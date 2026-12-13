@@ -1,13 +1,11 @@
 import { expect, it, vi } from 'vitest';
 import { browserEvidence, browserListen } from './browser';
-it('does not trust a browser guess without stable high confidence', () => {
-	expect(browserEvidence('K5DEF', 0, 'K5DEF').reliable).toBe(false);
-	expect(browserEvidence('K5DEF', 0.99, 'K5DE').stable).toBe(false);
-	expect(browserEvidence('K5DEF', 0.99, 'K5DEF')).toMatchObject({
-		stable: true,
-		reliable: true,
-		call: 'K5DEF'
-	});
+import { decide } from '../lookup/decision';
+it('waits for a final browser result even if an interim transcript looks complete', () => {
+	expect(decide(browserEvidence('K5DEF', false))).toBe('wait');
+	expect(decide(browserEvidence('K5DE', false))).toBe('wait');
+	expect(decide(browserEvidence('K5DEF', true))).toBe('open');
+	expect(decide(browserEvidence('K5', true))).toBe('retry');
 });
 
 it('ends a browser session without restarting after no speech', () => {

@@ -1,13 +1,17 @@
+import { validate } from '../callsign/validate';
+
 export type Evidence = {
 	call: string | null;
 	draft?: string;
 	final: boolean;
-	stable: boolean;
-	reliable: boolean;
+	alternative?: string;
 	conflict: boolean;
 };
+
 export function decide(e: Evidence) {
 	if (!e.final) return 'wait';
-	if (!e.call || e.conflict) return 'retry';
-	return e.stable && e.reliable ? 'open' : 'review';
+	const call = validate(e.call ?? '');
+	if (!call || e.conflict) return 'retry';
+	const other = validate(e.alternative ?? '');
+	return other && other !== call ? 'review' : 'open';
 }

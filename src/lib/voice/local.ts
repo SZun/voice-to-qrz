@@ -12,10 +12,7 @@ export function combine(english: Reading, phonetic: Reading): Evidence {
 	return {
 		final: true,
 		call: preferPhonetic ? b : (a ?? b),
-		stable: a === b,
-		reliable:
-			phonetic.confidence >= 0.9 &&
-			english.confidence >= (english.text === phonetic.text ? 0.6 : 0.9),
+		alternative: preferPhonetic && a && a !== b ? a : undefined,
 		conflict: requestsRepeat(english.text) || (!!a && !!b && a !== b && !preferPhonetic)
 	};
 }
@@ -110,19 +107,14 @@ export function readingConfidence(words?: { conf: number }[]) {
 	return Math.min(...words.map((w) => w.conf));
 }
 
-export function spelledEvidence({ text, confidence }: Reading): Evidence {
+export function spelledEvidence({ text }: Reading): Evidence {
 	const fragment = /\b(?:start|over|double(?! (?:you|u)\b))\b/i.test(text);
 	const call = fragment ? null : interpret(text);
 	const draft = !call && !fragment ? previewCall(text) : null;
-	// A trailing E can merge with an "ee" sound, including before an
-	// "eh" onset such as F or M. Keep the heard call intact for review.
-	const possibleMissingE = /[0-9][BCDEGPTVZ][FLMNSX]?$/.test(call ?? '');
 	return {
 		call,
 		final: true,
 		draft: draft && draft.length <= 10 ? draft : undefined,
-		stable: !!call && !possibleMissingE,
-		reliable: confidence >= 0.95 && confidence <= 1,
 		conflict: requestsRepeat(text)
 	};
 }

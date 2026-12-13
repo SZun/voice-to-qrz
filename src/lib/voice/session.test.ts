@@ -3,7 +3,7 @@ import { createAttempt } from './session';
 it('stops before handing off one final result and ignores stale callbacks', () => {
 	const calls: string[] = [];
 	const stop = vi.fn(() => calls.push('stop'));
-	const e = { call: 'W1AW', final: true, reliable: true, stable: true, conflict: false };
+	const e = { call: 'W1AW', final: true, conflict: false };
 	const next = () => createAttempt(stop, () => calls.push('result'));
 	const old = next();
 	old.cancel();

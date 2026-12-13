@@ -60,3 +60,7 @@ test('fresh iPhone WebKit opens a spoken K2XYZ exactly once', async ({ baseURL }
 
 test('quiet speech still opens K4RX without an endless listen', async ({ page }) =>
 	spokenLookup(page, 'K4RX', 0.04));
+
+// espeak-ng -v en-us -g 10 -s 125 "K one A", resampled to 16 kHz mono PCM.
+test('a low-confidence short spelling opens K1A without a confirmation click', async ({ page }) =>
+	spokenLookup(page, 'K1A'));
