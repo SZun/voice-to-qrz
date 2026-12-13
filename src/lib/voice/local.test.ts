@@ -1,0 +1,46 @@
+import { it, expect } from 'vitest';
+import { combine, readingConfidence } from './local';
+import { decide } from '../lookup/decision';
+const standard = { text: 'whiskey one alpha whiskey', confidence: 0.99 };
+it('requires reliable consensus for automatic navigation', () => {
+	expect(decide(combine(standard, standard))).toBe('open');
+	expect(decide(combine(standard, { ...standard, confidence: 0 }))).toBe('review');
+	expect(decide(combine(standard, { text: 'kilo five delta', confidence: 1 }))).toBe('retry');
+	expect(decide(combine(standard, { text: '[unk]', confidence: 1 }))).toBe('review');
+	expect(decide(combine({ text: '', confidence: 0 }, { text: '', confidence: 0 }))).toBe('retry');
+});
+it('trusts identical full words when the phonetic evidence is strong', () => {
+	expect(decide(combine({ ...standard, confidence: 0.62 }, standard))).toBe('open');
+	expect(
+		decide(combine({ ...standard, confidence: 0.62, text: 'whiskey one alpha westgate' }, standard))
+	).toBe('review');
+});
+it('treats empty and malformed word evidence as uncertain', () => {
+	expect(readingConfidence([])).toBe(0);
+	expect(readingConfidence([{ conf: 1.1 }])).toBe(0);
+	expect(readingConfidence([{ conf: 1 }, { conf: 0.78 }])).toBe(0.78);
+});
+it('never offers a partial result after correction or two stations', () => {
+	for (const text of [
+		'whiskey one alpha whiskey correction',
+		'W1AW calling K5DEF',
+		'whiskey one alpha whiskey slash mobile'
+	]) {
+		expect(decide(combine({ text, confidence: 1 }, standard))).toBe('retry');
+	}
+});
+it('offers the clear phonetic reading for review when free dictation is weak', () => {
+	const result = combine(
+		{ text: 'the five alpha bravo charlie', confidence: 0.61 },
+		{ text: 'kilo five alpha bravo charlie', confidence: 1 }
+	);
+	expect(decide(result)).toBe('review');
+	expect(result.call).toBe('K5ABC');
+});
+it('discards conflicting noisy readings', () => {
+	const result = combine(
+		{ text: 'whiskey one alpha westgate wrong', confidence: 0.31 },
+		{ text: 'whiskey one alpha whiskey bravo', confidence: 0.76 }
+	);
+	expect(decide(result)).toBe('retry');
+});
