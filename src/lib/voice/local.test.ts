@@ -60,5 +60,8 @@ it('loads a separate vocabulary for individually spoken letters', () => {
 	decoder(model as unknown as Model, 'letters', () => {});
 	expect(words).toContain('b');
 	expect(words).toContain('zero');
+	expect(words).toEqual(
+		expect.arrayContaining(['and', 'correction', 'calling', 'slash', 'start', 'over', '[unk]'])
+	);
 	expect(words).not.toContain('bravo');
 });

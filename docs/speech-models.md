@@ -31,7 +31,7 @@ The [small streaming Zipformer](https://k2-fsa.github.io/sherpa/onnx/pretrained_
 
 ## What the voice test changes
 
-Open [Voice test](https://szun.github.io/voice-to-qrz/?voice-test=1) in the browser used for lookups. The test begins only on explicit activation. It compares unrestricted English paired with either radio words or letter names. All three run locally on the same audio. The expected identifier never goes into a recognizer. Direct lookup and the browser-managed fallback are disabled during testing.
+Open [Voice test](https://szun.github.io/voice-to-qrz/?voice-test=1) in the browser used for lookups. The test begins only on explicit activation. It compares the radio mode (unrestricted English paired with radio words) against independent letter recognition. All three run locally on the same audio. The expected identifier never goes into a recognizer. Direct lookup and the browser-managed fallback are disabled during testing.
 
 Four examples select the vocabulary with more exact matches, favoring phonetics on a tie. The activation threshold is one fifth of the upper middle peak frame RMS, bounded between 0.004 and 0.012. A quieter speaker can activate the input more easily. Increased sensitivity can also pick up radio traffic. Four different calls then check the frozen settings. Saving requires at least three correct and no worse than the radio vocabulary on the same captured check calls. The check compares vocabulary choices under the same threshold. It does not independently measure the benefit of the threshold or certify 95% accuracy.
 

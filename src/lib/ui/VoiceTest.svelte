@@ -171,8 +171,8 @@
 		<details>
 			<summary class="cursor-pointer py-2 font-semibold">Spelled letter details</summary>
 			<p class="text-base">
-				The English and letter recognizers heard the same audio. A dash means no valid call. The
-				last column shows what a lookup in spelled mode would do.
+				Only the Letters column determines the lookup in spelled mode. English is shown for
+				comparison. A dash means no valid call.
 			</p>
 			<table class="w-full table-fixed text-sm wrap-anywhere sm:text-base">
 				<thead><tr><th>Call</th><th>English</th><th>Letters</th><th>Lookup</th></tr></thead>

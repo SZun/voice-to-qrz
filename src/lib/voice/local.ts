@@ -26,7 +26,7 @@ const grammar = JSON.stringify(
 	)
 );
 const alphabet = JSON.stringify(
-	'a b c d e f g h i j k l m n o p q r s t u v w x y z double you oh zero one two three four five six seven eight nine [unk]'.split(
+	'a b c d e f g h i j k l m n o p q r s t u v w x y z double you oh and correction calling slash start over zero one two three four five six seven eight nine [unk]'.split(
 		' '
 	)
 );
@@ -110,26 +110,17 @@ export function readingConfidence(words?: { conf: number }[]) {
 	return Math.min(...words.map((w) => w.conf));
 }
 
-const initialSounds = new Map([
-	['and', 'N'],
-	['then', 'N'],
-	['double', 'W'],
-	['she', 'G'],
-	['hey', 'K']
-]);
-
-// Dictation can turn an isolated letter into an ordinary English word.
-// Only the independent letter recognizer can supply a candidate here.
-export function combineLetters(english: Reading, spelled: Reading): Evidence {
-	const evidence = combine(english, spelled);
-	const [first, ...rest] = english.text.trim().toLowerCase().split(/\s+/);
-	const call = interpret(spelled.text);
-	if (!call || !rest.length || requestsRepeat(rest.join(' '))) return evidence;
-	const initial = initialSounds.get(first);
-	if (!initial || initial !== call[0]) return evidence;
-	const corrected = interpret([initial, ...rest].join(' '));
-	// "N seven A B" can become "and seventy be". Only allow the merged vowel when the other letters agree.
-	const mergedVowel = first === 'and' && corrected?.replace(/^N([2-9])0/, 'N$1A') === call;
-	if (corrected !== call && !mergedVowel) return evidence;
-	return { call, final: true, stable: false, reliable: false, conflict: false };
+export function spelledEvidence({ text, confidence }: Reading): Evidence {
+	const fragment = /\b(?:start|over|double(?! (?:you|u)\b))\b/i.test(text);
+	const call = fragment ? null : interpret(text);
+	// A trailing E can merge with an "ee" sound, including before an
+	// "eh" onset such as F or M. Keep the heard call intact for review.
+	const possibleMissingE = /[0-9][BCDEGPTVZ][FLMNSX]?$/.test(call ?? '');
+	return {
+		call,
+		final: true,
+		stable: !!call && !possibleMissingE,
+		reliable: confidence >= 0.95 && confidence <= 1,
+		conflict: requestsRepeat(text)
+	};
 }

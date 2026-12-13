@@ -1,5 +1,5 @@
 import { interpret } from '../callsign/interpret';
-import { combine, combineLetters, type Reading } from './local';
+import { combine, spelledEvidence, type Reading } from './local';
 import { decide, type Evidence } from '../lookup/decision';
 function usable(e: Evidence) {
 	return decide(e) === 'retry' ? null : e.call;
@@ -11,12 +11,12 @@ export function assess(
 	preferLetters: boolean
 ) {
 	const radio = combine(english, phonetic);
-	const letters = combineLetters(english, spelled);
+	const letters = spelledEvidence(spelled);
 	return {
 		radio: usable(radio),
 		details: {
 			english: interpret(english.text),
-			spelled: interpret(spelled.text),
+			spelled: letters.call,
 			action: decide(letters)
 		},
 		letters: usable(letters),

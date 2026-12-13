@@ -9,7 +9,7 @@ it('switches to letter decoding and retains independent radio comparisons during
 	expect(a.letters).toBe('G4ABC');
 	expect(a.radio).toBeNull();
 	expect(a.result.call).toBe('G4ABC');
-	expect(decide(a.result)).toBe('review');
+	expect(decide(a.result)).toBe('open');
 	expect(decide(assess(clear, clear, nothing, false).result)).toBe('open');
 });
 it('does not turn a competing reading into a successful test', () => {
@@ -28,27 +28,61 @@ it.each([
 	expect(decide(a.result)).toBe('review');
 });
 it.each([
-	'and seven a b and k two c',
-	'and seven a b correction',
+	'n seven a b and k two c',
+	'n seven a b correction',
+	'double three d e f',
+	'start three a',
+	'over one x',
 	'k one a and n seven a b',
-	'and seven a b slash mobile',
-	't seven a b'
-])('keeps the retry safeguard for %s', (text) => {
-	const a = assess({ text, confidence: 1 }, nothing, { text: 'n seven a b', confidence: 1 }, true);
+	'n seven a b slash mobile',
+	'n seven a b calling k one a',
+	'n seven [unk] b',
+	'n seven a b start over',
+	'n seven a b k two c',
+	''
+])('rejects ambiguous or incomplete letter input %s even with clear dictation', (text) => {
+	const a = assess(clear, nothing, { text, confidence: 1 }, true);
 	expect(decide(a.result)).toBe('retry');
+	expect(a.letters).toBeNull();
 });
-it('rejects unrelated speech starting with and', () => {
-	const n = { text: 'n seven a b', confidence: 1 };
-	for (const text of ['and seven x y', 'and goodbye', 'and zero a b', 'and k two a b']) {
-		expect(assess({ text, confidence: 1 }, nothing, n, true).letters).toBeNull();
+it.each(['and seven x y', 'and goodbye', 'and zero a b', 'and k two a b', 't seven a b', ''])(
+	'ignores unrelated dictation %s for spelled lookups',
+	(text) => {
+		const a = assess(
+			{ text, confidence: 1 },
+			nothing,
+			{ text: 'n seven a b', confidence: 1 },
+			true
+		);
+		expect(a.letters).toBe('N7AB');
+		expect(decide(a.result)).toBe('open');
 	}
-});
-it('explains a rejected spelling without returning the words spoken', () => {
-	const result = assess(
+);
+it('reports the letter decision independently of radio mode and dictation', () => {
+	const a = assess(
 		{ text: 'd three d e f', confidence: 1 },
 		nothing,
 		{ text: 'w three d e f', confidence: 1 },
-		true
+		false
 	);
-	expect(result.details).toEqual({ english: 'D3DEF', spelled: 'W3DEF', action: 'retry' });
+	expect(a.details).toEqual({ english: 'D3DEF', spelled: 'W3DEF', action: 'open' });
+	expect(a.letters).toBe('W3DEF');
 });
+it.each([0, 0.94, NaN, 1.1])('confirms weak or invalid letter confidence %s', (confidence) => {
+	const a = assess(letters, nothing, { ...letters, confidence }, true);
+	expect(decide(a.result)).toBe('review');
+});
+
+it.each(['w three d f', 'k five d', 'v e three b m'])(
+	'confirms short endings where an E may have merged into a letter name in %s',
+	(text) => {
+		const a = assess(nothing, nothing, { text, confidence: 1 }, true);
+		expect(decide(a.result)).toBe('review');
+	}
+);
+it.each(['w three d e f', 'g four a b c', 'n seven a b', 'k two x y z', 'k one a'])(
+	'opens a clear spelled call %s',
+	(text) => {
+		expect(decide(assess(nothing, nothing, { text, confidence: 0.95 }, true).result)).toBe('open');
+	}
+);

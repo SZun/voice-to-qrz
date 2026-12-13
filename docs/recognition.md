@@ -4,9 +4,11 @@
 
 The default path uses the [Vosk small English 0.15 model](https://alphacephei.com/vosk/models) with the worker supplied by vosk-browser. The packaged model is about 39 MiB. The dynamically loaded recognizer bundle adds about 5.5 MiB before transport compression. The initial load depends on the network and browser cache. The model license is included in the site.
 
-The capture path sends mono 16 kHz audio to two recognizers. One accepts unrestricted English, the other uses a phonetic vocabulary. Both process speech as it arrives. An energy gate suppresses quiet frames before speech, keeping 192 ms of lead-in. After one second of silence the app stops the microphone and evaluates both results.
+In radio mode the capture path sends mono 16 kHz audio to two recognizers. One accepts unrestricted English, the other uses a phonetic vocabulary. Both process speech as it arrives. An energy gate suppresses quiet frames before speech, keeping 192 ms of lead-in. After one second of silence the app stops the microphone and evaluates both results.
 
-If the two readings differ, the app cannot automatically open a profile. Strong phonetic evidence paired with weak dictation goes to review. Unresolved disagreement requires a repeat. The fallback engine requires opt-in, a stable interim interpretation and high confidence for automatic lookup.
+In radio mode, if the two readings differ, the app cannot automatically open a profile. Strong phonetic evidence paired with weak dictation goes to review. Unresolved disagreement requires a repeat. The fallback engine requires opt-in, a stable interim interpretation and high confidence for automatic lookup.
+
+A saved spelled profile uses only the letter recognizer for live local lookups. The voice test still runs all three recognizers to compare modes. In spelled mode, every recognized token needs a confidence score of at least 0.95 for automatic navigation. This threshold is a heuristic. A short suffix starting with an “ee” sound alone or followed by an “eh” onset can hide a missing E and requires confirmation. Missing or invalid calls require a retry.
 
 ## Synthetic checks on macOS
 

@@ -1,6 +1,6 @@
 import { defaults, type Profile, type Sample } from './profile';
 import { assess } from './tune';
-import { getModel, decoder, combine, combineLetters } from './local';
+import { getModel, decoder, combine, spelledEvidence } from './local';
 import { voiceFrames, watchSilence } from './capture';
 import { previewCall } from '../callsign/interpret';
 import type { Evidence } from '../lookup/decision';
@@ -48,9 +48,12 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 		const source = context.createMediaStreamSource(stream);
 		const profile = sink.profile ?? defaults;
 		let peak = 0;
-		const english = decoder(model, false, (text) => {
-			if (!signal.aborted) sink.partial(previewCall(text) ?? '');
-		});
+		const english =
+			profile.letters && !sink.measure
+				? null
+				: decoder(model, false, (text) => {
+						if (!signal.aborted) sink.partial(previewCall(text) ?? '');
+					});
 		const specialized = decoder(model, profile.letters ? 'letters' : true, (text) => {
 			const candidate = previewCall(text);
 			if (!signal.aborted && candidate) sink.partial(candidate);
@@ -62,10 +65,10 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 			node.port.onmessage = null;
 			source.disconnect();
 			release();
-			void Promise.all([english.finish(), specialized.finish(), alternate?.finish()])
+			void Promise.all([english?.finish(), specialized.finish(), alternate?.finish()])
 				.then(([a, b, c]) => {
 					if (signal.aborted) return;
-					if (c && sink.measure) {
+					if (a && c && sink.measure) {
 						const { radio, letters, details } = assess(
 							a,
 							profile.letters ? c : b,
@@ -73,7 +76,7 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 							profile.letters
 						);
 						sink.measure({ radio, letters, details, peak });
-					} else sink.finish(profile.letters ? combineLetters(a, b) : combine(a, b));
+					} else sink.finish(a ? combine(a, b) : spelledEvidence(b));
 				})
 				.catch(() => {
 					if (!signal.aborted) sink.fail('unavailable');
@@ -86,7 +89,7 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 				node.port.close();
 				node.disconnect();
 				source.disconnect();
-				english.stop();
+				english?.stop();
 				specialized.stop();
 				alternate?.stop();
 			},
@@ -94,7 +97,7 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 		);
 		const processFrame = voiceFrames(
 			(frame) => {
-				english.feed(frame);
+				english?.feed(frame);
 				specialized.feed(frame);
 				alternate?.feed(frame);
 			},
