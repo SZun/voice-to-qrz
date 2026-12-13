@@ -40,3 +40,9 @@ it('ignores idle noise and preserves the start of speech', () => {
 	input(quiet);
 	expect(activity).toHaveBeenLastCalledWith(false);
 });
+it('uses the calibrated input threshold for quiet speech', () => {
+	const feed = vi.fn();
+	const input = voiceFrames(feed, vi.fn(), 0.005);
+	input(new Float32Array(1024).fill(0.007));
+	expect(feed).toHaveBeenCalledOnce();
+});

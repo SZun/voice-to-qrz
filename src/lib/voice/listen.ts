@@ -1,9 +1,13 @@
+import { defaults, type Profile, type Sample } from './profile';
+import { assess } from './tune';
 import { getModel, decoder, combine } from './local';
 import { voiceFrames, watchSilence } from './capture';
 import { previewCall } from '../callsign/interpret';
 import type { Evidence } from '../lookup/decision';
 
 interface Sink {
+	profile?: Profile;
+	measure?: (reading: Omit<Sample, 'expected'>) => void;
 	ready(): void;
 	partial: (call: string) => void;
 	level: (value: number) => void;
@@ -42,20 +46,34 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 		if (signal.aborted) return;
 		const node = new AudioWorkletNode(context, 'voice-frames');
 		const source = context.createMediaStreamSource(stream);
+		const profile = sink.profile ?? defaults;
+		let peak = 0;
 		const english = decoder(model, false, (text) => {
 			if (!signal.aborted) sink.partial(previewCall(text) ?? '');
 		});
-		const phonetic = decoder(model, true, (text) => {
+		const specialized = decoder(model, profile.letters ? 'letters' : true, (text) => {
 			const candidate = previewCall(text);
 			if (!signal.aborted && candidate) sink.partial(candidate);
 		});
+		const alternate = sink.measure
+			? decoder(model, profile.letters ? true : 'letters', () => {})
+			: null;
 		const silence = watchSilence(() => {
 			node.port.onmessage = null;
 			source.disconnect();
 			release();
-			void Promise.all([english.finish(), phonetic.finish()])
-				.then(([a, b]) => {
-					if (!signal.aborted) sink.finish(combine(a, b));
+			void Promise.all([english.finish(), specialized.finish(), alternate?.finish()])
+				.then(([a, b, c]) => {
+					if (signal.aborted) return;
+					if (c && sink.measure) {
+						const { radio, letters } = assess(
+							a,
+							profile.letters ? c : b,
+							profile.letters ? b : c,
+							profile.letters
+						);
+						sink.measure({ radio, letters, peak });
+					} else sink.finish(combine(a, b));
 				})
 				.catch(() => {
 					if (!signal.aborted) sink.fail('unavailable');
@@ -69,16 +87,25 @@ export async function listen(signal: AbortSignal, sink: Sink) {
 				node.disconnect();
 				source.disconnect();
 				english.stop();
-				phonetic.stop();
+				specialized.stop();
+				alternate?.stop();
 			},
 			{ once: true }
 		);
-		const processFrame = voiceFrames((frame) => {
-			english.feed(frame);
-			phonetic.feed(frame);
-		}, silence.activity);
+		const processFrame = voiceFrames(
+			(frame) => {
+				english.feed(frame);
+				specialized.feed(frame);
+				alternate?.feed(frame);
+			},
+			silence.activity,
+			profile.threshold
+		);
 		node.port.onmessage = (e: MessageEvent<Float32Array>) => {
-			if (!signal.aborted) sink.level(processFrame(e.data));
+			if (signal.aborted) return;
+			const level = processFrame(e.data);
+			peak = Math.max(peak, level / 10);
+			sink.level(level);
 		};
 		source.connect(node).connect(context.destination);
 		sink.ready();

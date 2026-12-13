@@ -1,5 +1,6 @@
 import { it, expect } from 'vitest';
-import { combine, readingConfidence } from './local';
+import type { Model } from 'vosk-browser';
+import { combine, decoder, readingConfidence } from './local';
 import { decide } from '../lookup/decision';
 const standard = { text: 'whiskey one alpha whiskey', confidence: 0.99 };
 it('requires reliable consensus for automatic navigation', () => {
@@ -43,4 +44,21 @@ it('discards conflicting noisy readings', () => {
 		{ text: 'whiskey one alpha whiskey bravo', confidence: 0.76 }
 	);
 	expect(decide(result)).toBe('retry');
+});
+
+it('loads a separate vocabulary for individually spoken letters', () => {
+	let words: string[] = [];
+	const model = {
+		KaldiRecognizer: class {
+			constructor(rate: number, grammar: string) {
+				words = JSON.parse(grammar) as string[];
+			}
+			setWords() {}
+			on() {}
+		}
+	};
+	decoder(model as unknown as Model, 'letters', () => {});
+	expect(words).toContain('b');
+	expect(words).toContain('zero');
+	expect(words).not.toContain('bravo');
 });

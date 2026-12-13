@@ -7,6 +7,12 @@ Open the page and allow the microphone. Wait for **Listening…** and say a call
 - **Type a call sign** works without speech recognition. Use letters and digits without slash modifiers.
 - Recent lookups stay in this browser for 90 days. The theme control cycles between system, dark and light.
 
+## Personal voice test
+
+On the device used for lookups, open [Voice test](https://szun.github.io/voice-to-qrz/?voice-test=1). Tap **Start voice test**, wait for the prompt, speak one call sign, then pause. Use the same speaking style throughout. Keep misheard results and repeat only if interrupted or you misspoke. The first four examples select a microphone threshold and vocabulary. Four new calls check the result. Choose **Save on this device** if offered, then **Back to lookup**. The test never opens QRZ. You can reset your settings on the test page.
+
+See [model comparisons and limitations](docs/speech-models.md).
+
 ## Privacy
 
 The default engine runs locally. The browser downloads the model and worker resources on first use. The app stores no audio or transcripts. It sends the chosen call sign to QRZ when navigating. Browser-managed speech is optional if local recognition fails and may send audio to a remote provider. Radio traffic can sound like an operator. See [recognition measurements](docs/recognition.md).

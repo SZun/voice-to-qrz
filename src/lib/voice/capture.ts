@@ -22,7 +22,8 @@ export function watchSilence(finish: () => void) {
 }
 export function voiceFrames(
 	feed: (frame: Float32Array) => void,
-	activity: (active: boolean) => void
+	activity: (active: boolean) => void,
+	threshold = 0.012
 ) {
 	const lead: Float32Array[] = [];
 	let started = false;
@@ -30,7 +31,7 @@ export function voiceFrames(
 		let power = 0;
 		for (const x of frame) power += x * x;
 		const rms = Math.sqrt(power / frame.length);
-		const active = rms > 0.012;
+		const active = rms > threshold;
 		activity(active);
 		if (active) started = true;
 		if (started) {

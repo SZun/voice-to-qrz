@@ -2,7 +2,7 @@ import type { Model } from 'vosk-browser';
 import { interpret, requestsRepeat } from '../callsign/interpret';
 import type { Evidence } from '../lookup/decision';
 
-type Reading = { text: string; confidence: number };
+export type Reading = { text: string; confidence: number };
 export function combine(english: Reading, phonetic: Reading): Evidence {
 	const a = interpret(english.text),
 		b = interpret(phonetic.text);
@@ -22,6 +22,11 @@ export function combine(english: Reading, phonetic: Reading): Evidence {
 
 const grammar = JSON.stringify(
 	'alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey x ray yankee zulu zero one two three four five six seven eight nine look up find the call sign is please [unk]'.split(
+		' '
+	)
+);
+const alphabet = JSON.stringify(
+	'a b c d e f g h i j k l m n o p q r s t u v w x y z double you oh zero one two three four five six seven eight nine [unk]'.split(
 		' '
 	)
 );
@@ -54,8 +59,15 @@ export function getModel() {
 	return loading;
 }
 
-export function decoder(model: Model, restricted: boolean, partial: (text: string) => void) {
-	const rec = new model.KaldiRecognizer(16000, restricted ? grammar : undefined);
+export function decoder(
+	model: Model,
+	restricted: boolean | 'letters',
+	partial: (text: string) => void
+) {
+	const rec = new model.KaldiRecognizer(
+		16000,
+		restricted === 'letters' ? alphabet : restricted ? grammar : undefined
+	);
 	rec.setWords(true);
 	let text = '',
 		confidence = 1;
